@@ -529,6 +529,7 @@ const MENU = [
     { href: "https://github.com/benjiprojects1404-maker/nodal/tree/main/security", label: "Slither & fuzz test reports", ext: true },
     { href: "/rpcs", label: "Public RPC list" },
     { href: "mailto:security@nodaldex.fyi", label: "Report a security issue" },
+    { href: "https://reefdex.fyi/reefguard/", label: "ReefGuard: bug bounties in SHARK", ext: true },
   ] },
   { title: "Also on BlockDAG", links: [
     { href: "https://reefdex.fyi", label: "Reef DEX", ext: true },
