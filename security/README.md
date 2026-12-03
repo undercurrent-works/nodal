@@ -107,6 +107,6 @@ FOUNDRY_PROFILE=ci forge test    # 10,000 runs, as published
 ## What this does not cover
 
 - The tests use mock DEXs, not Reef's live pools; behaviour against Reef was checked on chain at launch (see the
-  earlier [security review](https://benjiprojects1404-services.pages.dev/security-review/)).
+  earlier [security review](https://undercurrent-works.pages.dev/security-review/)).
 - Automated tools find known patterns. They don't replace an independent audit, which is planned before the beta
   limits are raised.
