@@ -542,7 +542,7 @@ const MENU = [
   ] },
 ];
 const SOCIALS = [
-  { href: "https://x.com/benji107", label: "X", d: "M4 4l16 16M20 4 4 20" },
+  { href: "https://x.com/undercurrent107", label: "X", d: "M4 4l16 16M20 4 4 20" },
   { href: "https://t.me/undercurrentworks", label: "Telegram", d: "m21 4-18 7 6 2 2 6 3-4 5 4 2-15Z" },
   { href: "https://github.com/undercurrent-works/nodal", label: "GitHub", d: "M9 19c-4 1.5-4-2-6-2.5m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" },
 ];
