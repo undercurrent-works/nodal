@@ -735,7 +735,7 @@ function GlobalStyle() {
       /* Backdrop (4 Dec 2026): a sea cave with light coming in through several openings onto one pool (many routes, one
          destination), toned to Nodal's amber, fixed behind the page and fading into the background. Dark only. */
       .n-app{background:var(--n-bg);isolation:isolate}
-      .n-photo{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(5,15,20,.5) 0%,rgba(5,15,20,.4) 35%,rgba(5,15,20,.75) 70%,var(--n-bg) 98%),url("/backdrop.webp") 50% 0/cover no-repeat}
+      .n-photo{position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(5,15,20,.5) 0%,rgba(5,15,20,.4) 35%,rgba(5,15,20,.75) 70%,var(--n-bg) 98%),url("/backdrop.webp") 50% 0/cover no-repeat}
       @media (max-width:700px){.n-photo{background:linear-gradient(180deg,rgba(5,15,20,.55) 0%,rgba(5,15,20,.5) 40%,rgba(5,15,20,.8) 75%,var(--n-bg) 100%),url("/backdrop-sm.webp") 50% 0/cover no-repeat}}
       /* Light mode: the same cave as a pale, faded print, so both modes match. */
       :root[data-theme="light"] .n-photo{background:linear-gradient(180deg,rgba(230,244,246,.2) 0%,rgba(230,244,246,.1) 35%,rgba(230,244,246,.6) 70%,var(--n-bg) 98%),url("/backdrop-light.webp") 50% 0/cover no-repeat}
