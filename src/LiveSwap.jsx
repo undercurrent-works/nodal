@@ -659,7 +659,7 @@ export default function LiveSwap({ wallet }) {
   return (
     <div className="nodal-swap-grid">
     <style>{`.nodal-swap-grid{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:20px;align-items:stretch}.nodal-swap-grid>*{box-sizing:border-box}@media (max-width:900px){.nodal-swap-grid{grid-template-columns:minmax(0,1fr)}}`}</style>
-    <div className="nodal-scope nodal-panel" data-testid="live-swap" style={{ maxWidth: 480, width: "100%", display: "flex", flexDirection: "column", background: "var(--n-surface)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 16, padding: "24px 24px 22px", boxShadow: "0 30px 60px -30px color-mix(in srgb, var(--n-black) 56%, transparent)" }}>
+    <div className="nodal-scope nodal-panel" data-testid="live-swap" style={{ maxWidth: 480, width: "100%", display: "flex", flexDirection: "column", background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 16, padding: "24px 24px 22px", boxShadow: "0 30px 60px -30px color-mix(in srgb, var(--n-black) 56%, transparent)" }}>
       <style>{`@keyframes nodal-spin-k { to { transform: rotate(360deg); } } .nodal-spin { animation: nodal-spin-k 1s linear infinite; }`}</style>
 
       {status.paused && (
