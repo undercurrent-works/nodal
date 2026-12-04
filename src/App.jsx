@@ -737,7 +737,12 @@ function GlobalStyle() {
       .n-app{background:var(--n-bg);isolation:isolate}
       .n-photo{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(5,15,20,.5) 0%,rgba(5,15,20,.4) 35%,rgba(5,15,20,.75) 70%,var(--n-bg) 98%),url("/backdrop.webp") 50% 0/cover no-repeat}
       @media (max-width:700px){.n-photo{background:linear-gradient(180deg,rgba(5,15,20,.55) 0%,rgba(5,15,20,.5) 40%,rgba(5,15,20,.8) 75%,var(--n-bg) 100%),url("/backdrop-sm.webp") 50% 0/cover no-repeat}}
-      :root[data-theme="light"] .n-photo{display:none}
+      /* Light mode: the same cave as a pale, faded print, so both modes match. */
+      :root[data-theme="light"] .n-photo{background:linear-gradient(180deg,rgba(230,244,246,.2) 0%,rgba(230,244,246,.1) 35%,rgba(230,244,246,.6) 70%,var(--n-bg) 98%),url("/backdrop-light.webp") 50% 0/cover no-repeat}
+      @media (max-width:700px){:root[data-theme="light"] .n-photo{background:linear-gradient(180deg,rgba(230,244,246,.25) 0%,rgba(230,244,246,.2) 40%,rgba(230,244,246,.7) 75%,var(--n-bg) 100%),url("/backdrop-light-sm.webp") 50% 0/cover no-repeat}}
+      /* Glass (4 Dec 2026): outer panels see-through with blur; inputs, quotes and data boxes stay solid. */
+      :root{--n-shell:color-mix(in srgb,var(--n-surface) 50%,transparent)}
+      :root[data-theme="light"]{--n-shell:color-mix(in srgb,var(--n-surface) 62%,transparent)}
       .n-views{position:relative;z-index:1;min-height:60vh;padding-bottom:12px}
       .n-sechead{margin:0 0 16px}
 
@@ -938,7 +943,7 @@ function StatsBar() {
   ];
   return (
     <div className="nodal-scope n-sec" style={{ maxWidth: 960, margin: "0 auto", padding: "4px 24px" }}>
-      <div style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 14, background: "var(--n-surface)", padding: "16px 12px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, textAlign: "center" }}>
+      <div style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 14, background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", padding: "16px 12px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, textAlign: "center" }}>
         {stats.map((s) => (
           <div key={s.label}>
             <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 22, fontWeight: 700, color: "var(--n-ink)" }}>
@@ -963,7 +968,7 @@ function HowItWorks() {
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
           {STEPS.map((s) => (
-            <div key={s.n} style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 14, background: "var(--n-surface)", padding: "20px 20px" }}>
+            <div key={s.n} style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 14, background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", padding: "20px 20px" }}>
               <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 13, color: "var(--n-cyan)", marginBottom: 10 }}>{s.n}</div>
               <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 700 }}>{s.title}</h3>
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--n-muted)" }}>{s.body}</p>
@@ -985,7 +990,7 @@ function Features() {
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
         {FEATURES.map((f) => (
-          <div key={f.title} style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 14, background: "var(--n-surface)", padding: "20px 20px" }}>
+          <div key={f.title} style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 14, background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", padding: "20px 20px" }}>
             <div style={{ width: 38, height: 38, borderRadius: 10, background: `color-mix(in srgb, ${f.color} 10%, transparent)`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
               <f.icon size={18} color={f.color} strokeWidth={1.75} />
             </div>
@@ -1012,7 +1017,7 @@ function Sources() {
         {LIVE_SOURCES.map((src) => (
           <div
             key={src.name}
-            style={{ border: "1px solid color-mix(in srgb, var(--n-cyan) 20%, transparent)", borderRadius: 12, background: "var(--n-surface)", padding: "20px 22px" }}
+            style={{ border: "1px solid color-mix(in srgb, var(--n-cyan) 20%, transparent)", borderRadius: 12, background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", padding: "20px 22px" }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <span style={{ fontSize: 16, fontWeight: 700, color: "var(--n-ink)" }}>{src.name}</span>
@@ -1060,7 +1065,7 @@ function FAQ() {
         {FAQS.map((item, i) => {
           const open = openIndex === i;
           return (
-            <div key={item.q} style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 12, background: "var(--n-surface)", overflow: "hidden" }}>
+            <div key={item.q} style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 12, background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", overflow: "hidden" }}>
               <button onClick={() => setOpenIndex(open ? -1 : i)} style={{ width: "100%", background: "transparent", border: "none", color: "var(--n-ink)", padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", fontFamily: "'Instrument Sans', sans-serif", fontSize: 15, fontWeight: 600, textAlign: "left" }}>
                 {item.q}
                 <ChevronDown size={18} color="var(--n-muted)" style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s ease", flexShrink: 0 }} />
@@ -1396,7 +1401,7 @@ function BridgeTool() {
   const busy = stage === "locking" || stage === "minting";
 
   return (
-    <div className="nodal-scope nodal-panel" style={{ maxWidth: 480, background: "var(--n-surface)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 16, padding: "24px 24px 22px", boxShadow: "0 30px 60px -30px color-mix(in srgb, var(--n-black) 56%, transparent)" }}>
+    <div className="nodal-scope nodal-panel" style={{ maxWidth: 480, background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 16, padding: "24px 24px 22px", boxShadow: "0 30px 60px -30px color-mix(in srgb, var(--n-black) 56%, transparent)" }}>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start", border: "1px solid color-mix(in srgb, var(--n-coral) 33%, transparent)", background: "color-mix(in srgb, var(--n-coral) 7%, transparent)", borderRadius: 12, padding: "12px 14px", marginBottom: 20 }}>
         <AlertTriangle size={16} color="var(--n-coral)" style={{ flexShrink: 0, marginTop: 2 }} />
         <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: "var(--n-warm)" }}>
