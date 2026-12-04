@@ -487,6 +487,7 @@ export default function NodalLanding() {
     <WalletContext.Provider value={wallet}>
       <div className="n-app" data-view={view} style={{ position: "relative", minHeight: "100%", fontFamily: "'Instrument Sans', sans-serif", color: "var(--n-ink)" }}>
         <GlobalStyle />
+        <div aria-hidden="true" className="n-photo" />
         {/* Glow runs from the very top, behind the header, so the header reads as one block. */}
         <div aria-hidden="true" className="nodal-scope" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 760, background: "radial-gradient(ellipse 1000px 620px at 15% 0%, var(--n-raised2) 0%, transparent 62%), radial-gradient(ellipse 900px 620px at 100% 6%, var(--n-purpledeep) 0%, transparent 58%)", pointerEvents: "none", zIndex: 0 }} />
         {wallet.showTosGate && <TosGateModal />}
@@ -733,9 +734,10 @@ function GlobalStyle() {
       .n-spacer{flex:1}
       /* Backdrop (4 Dec 2026): a sea cave with light coming in through several openings onto one pool (many routes, one
          destination), toned to Nodal's amber, fixed behind the page and fading into the background. Dark only. */
-      .n-app{background:linear-gradient(180deg,rgba(5,15,20,.5) 0%,rgba(5,15,20,.4) 35%,rgba(5,15,20,.75) 70%,var(--n-bg) 98%) fixed,url("/backdrop.webp") 50% 0/cover no-repeat fixed,var(--n-bg)}
-      @media (max-width:700px){.n-app{background:linear-gradient(180deg,rgba(5,15,20,.55) 0,rgba(5,15,20,.5) 300px,var(--n-bg) 620px) no-repeat,url("/backdrop-sm.webp") 50% 0/auto 620px no-repeat,var(--n-bg)}}
-      :root[data-theme="light"] .n-app{background:var(--n-bg)}
+      .n-app{background:var(--n-bg);isolation:isolate}
+      .n-photo{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(5,15,20,.5) 0%,rgba(5,15,20,.4) 35%,rgba(5,15,20,.75) 70%,var(--n-bg) 98%),url("/backdrop.webp") 50% 0/cover no-repeat}
+      @media (max-width:700px){.n-photo{background:linear-gradient(180deg,rgba(5,15,20,.55) 0%,rgba(5,15,20,.5) 40%,rgba(5,15,20,.8) 75%,var(--n-bg) 100%),url("/backdrop-sm.webp") 50% 0/cover no-repeat}}
+      :root[data-theme="light"] .n-photo{display:none}
       .n-views{position:relative;z-index:1;min-height:60vh;padding-bottom:12px}
       .n-sechead{margin:0 0 16px}
 
