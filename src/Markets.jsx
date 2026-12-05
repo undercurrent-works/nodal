@@ -98,7 +98,7 @@ export default function Markets({ active }) {
           <h1 id="n-mk-title">Markets</h1>
           <p>Every pool Nodal can route through today, from Reef Terminal. Prices in BDAG, worked out from each pool's own trades on chain 1404.</p>
         </div>
-        <a className="n-mk-ext" href="https://reefdex.fyi/terminal/" target="_blank" rel="noopener">Full terminal on Reef →</a>
+        <a className="n-mk-ext" href="https://reefdex.fyi/#terminal" target="_blank" rel="noopener">Full terminal on Reef →</a>
       </div>
 
       <div className="n-mk-bar">
@@ -154,7 +154,7 @@ export default function Markets({ active }) {
           </tbody>
         </table>
       </div>
-      <p className="n-mk-note">Volume and liquidity in BDAG. Change compares the latest pool price with the price at the start of the window. Data: Reef Terminal (reefdex.fyi/terminal). Not financial advice; new tokens can lose all their value.</p>
+      <p className="n-mk-note">Volume and liquidity in BDAG. Change compares the latest pool price with the price at the start of the window. Data: Reef Terminal (reefdex.fyi, Terminal tab). Not financial advice; new tokens can lose all their value.</p>
     </section>
   );
 }
