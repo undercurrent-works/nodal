@@ -117,7 +117,7 @@ export default function Markets({ active }) {
             <tr>
               <th>Token</th><th className="n-mk-sm">Age</th><th>Price</th>
               <th>{winLabel}</th><th className="n-mk-sm">{win === "d1" ? "1h" : "24h"}</th>
-              <th className="n-mk-sm">Volume {winLabel}</th><th className="n-mk-md">Buys / sells</th>
+              <th className="n-mk-sm">Volume {winLabel}</th><th className="n-mk-md">Buys / sells {winLabel}</th>
               <th className="n-mk-md">Liquidity</th><th className="n-mk-md">LP locked</th><th aria-label="Actions" />
             </tr>
           </thead>
