@@ -42,6 +42,7 @@ export default function Markets({ active }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState(false);
   const [updated, setUpdated] = useState(0);
+  const [block, setBlock] = useState(0);
   const [logos, setLogos] = useState({});
   const [win, setWin] = useState(() => load("win", "d1"));
   const [view, setView] = useState(() => load("view", "trending"));
@@ -60,7 +61,7 @@ export default function Markets({ active }) {
         const j = r.ok ? await r.json() : null;
         if (!alive) return;
         if (!j || !Array.isArray(j.pools)) throw new Error("no data");
-        setRows(j.pools); setUpdated(j.updated || 0); setErr(false);
+        setRows(j.pools); setUpdated(j.updated || 0); setBlock(j.block || 0); setErr(false);
       } catch (e) { if (alive) setErr(true); }
     };
     get();
@@ -108,7 +109,9 @@ export default function Markets({ active }) {
         <div className="n-mk-seg" role="group" aria-label="Time window">
           {WINS.map(([k, l]) => <button key={k} type="button" className={win === k ? "on" : ""} aria-pressed={win === k} onClick={() => setWin(k)}>{l}</button>)}
         </div>
-        <span className="n-mk-upd">{updated ? "Updated " + new Date(updated * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+        <span className="n-mk-upd" title={updated ? new Date(updated * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " your time. Every Reef swap is indexed about once a minute." : ""}>
+          {updated ? `Updated ${new Date(updated * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC${block ? " · block " + Number(block).toLocaleString("en-US") : ""}` : ""}
+        </span>
       </div>
 
       <div className="n-mk-box">
@@ -117,7 +120,7 @@ export default function Markets({ active }) {
             <tr>
               <th>Token</th><th className="n-mk-sm">Age</th><th>Price</th>
               <th>{winLabel}</th><th className="n-mk-sm">{win === "d1" ? "1h" : "24h"}</th>
-              <th className="n-mk-sm">Volume {winLabel}</th><th className="n-mk-md">Buys / sells {winLabel}</th>
+              <th>Vol {winLabel}</th><th className="n-mk-md">Buys / sells {winLabel}</th>
               <th className="n-mk-md">Liquidity</th><th className="n-mk-md">LP locked</th><th aria-label="Actions" />
             </tr>
           </thead>
@@ -138,7 +141,7 @@ export default function Markets({ active }) {
                   <td><Price v={p.price} /></td>
                   <td><Chg v={p.change[win]} /></td>
                   <td className="n-mk-sm"><Chg v={win === "d1" ? p.change.h1 : p.change.d1} /></td>
-                  <td className="n-mk-sm n-mk-mono">{p.vol[win] ? compact(p.vol[win]) : "–"}</td>
+                  <td className="n-mk-mono">{p.vol[win] ? compact(p.vol[win]) : "–"}</td>
                   <td className="n-mk-md">{b + s ? <><span className="n-mk-chg up">{b}</span> / <span className="n-mk-chg down">{s}</span></> : <span className="n-mk-dim">–</span>}</td>
                   <td className="n-mk-md n-mk-mono">{compact(p.liquidityBDAG)}</td>
                   <td className="n-mk-md">{lp == null ? <span className="n-mk-dim">–</span> : <span className={`n-mk-lp ${lp >= 90 ? "ok" : "warn"}`}>{lp >= 99.95 ? "100" : lp.toFixed(lp >= 10 ? 0 : 1)}%</span>}</td>
@@ -206,10 +209,16 @@ export const marketsCss = `
 @media (max-width:560px){
   .n-mk{padding:0 12px}
   .n-mk-sm{display:none}
-  .n-mk-upd{display:none}
-  .n-mk-table td,.n-mk-table th{padding:9px 6px}
-  .n-mk-table th:first-child,.n-mk-table td:first-child{padding-left:12px}
-  .n-mk-tok small{max-width:90px}
+  .n-mk-upd{flex-basis:100%;margin-left:0;font-size:11.5px}
+  .n-mk-box{overflow-x:auto}
+  .n-mk-table{font-size:12.5px}
+  .n-mk-table td,.n-mk-table th{padding:9px 5px}
+  .n-mk-table th:first-child,.n-mk-table td:first-child{padding-left:10px}
+  .n-mk-tok{gap:7px}
+  .n-mk-tok img,.n-mk-dot{width:22px;height:22px}
+  .n-mk-tok small{display:none}
+  .n-mk-mono{font-size:11.5px}
+  .n-mk-act a{padding:5px 8px;font-size:12px}
   .n-mk-chart{display:none !important}
 }
 `;
