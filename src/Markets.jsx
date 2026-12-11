@@ -134,7 +134,7 @@ export default function Markets({ active }) {
                       {logos[p.token]
                         ? <img src={`${LOGO_API}/logo/1404/${p.token}?v=${encodeURIComponent(logos[p.token])}`} alt="" loading="lazy" />
                         : <span className="n-mk-dot" style={{ background: `radial-gradient(circle at 50% 22%,hsl(${h} 85% 85%),hsl(${h} 62% 48%) 62%,hsl(${h} 70% 16%))` }}>{(p.symbol || "?").slice(0, 1)}</span>}
-                      <a href={`https://reefdex.fyi/token/?a=${p.token}`} target="_blank" rel="noopener" title={`${p.symbol} chart and trades on Reef`}><b>{p.symbol}</b><small>{p.name || ""}</small></a>
+                      <a href={`https://reefdex.fyi/token/?a=${p.token}`} target="_blank" rel="noopener" title={`${p.symbol} chart and trades on Reef`}><b>{p.symbol}</b>{p.warning && <span className="n-mk-warn" title={`${p.warning.text}${p.warning.at ? " on " + new Date(p.warning.at * 1000).toUTCString().slice(5, 22) + " UTC" : ""}. Treat any price move here with care.`}>⚠ {p.warning.kind === "drained" ? "Drained" : "Crashed"}</span>}<small>{p.name || ""}</small></a>
                     </div>
                   </td>
                   <td className="n-mk-sm n-mk-dim">{age(p.created)}</td>
@@ -185,6 +185,7 @@ export const marketsCss = `
 .n-mk-tok{display:flex;align-items:center;gap:10px;min-width:0}
 .n-mk-tok img,.n-mk-dot{width:28px;height:28px;border-radius:50%;flex:none;object-fit:cover}
 .n-mk-dot{display:grid;place-items:center;font:800 12px/1 'Bricolage Grotesque',sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.n-mk-warn{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;color:#ffb4a8;background:rgba(255,99,71,.14);border:1px solid rgba(255,99,71,.35);vertical-align:2px;white-space:nowrap}
 .n-mk-tok a{color:inherit;text-decoration:none}
 .n-mk-tok a:hover b{color:var(--n-cyan)}
 .n-mk-tok b{display:block;font-weight:700}
