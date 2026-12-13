@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { BrowserProvider, Contract, Interface, JsonRpcProvider, ZeroAddress, decodeBytes32String, formatUnits, getAddress, parseUnits } from "ethers";
+import "./approvals.js"; // sets window.UWApprovals: the shared "Your approvals" check used on Reef, Nodal and Handshake
 import { getReadRpcs } from "./rpcRegistry.js";
 import { tokenCheckFor, worstOf } from "./tokenCheck.js";
 import { ArrowDownUp, AlertTriangle, Loader2, Wallet, Check, ExternalLink } from "lucide-react";
@@ -281,6 +282,23 @@ function timeAgo(ts) {
 }
 
 /* ---------------- component ---------------- */
+
+/* "Your approvals": lists allowances left open to Reef, Nodal or Handshake and revokes them. Shared vanilla module. */
+function ApprovalsPanel({ address }) {
+  const el = useRef(null);
+  const addr = useRef(address);
+  addr.current = address;
+  useEffect(() => {
+    window.UWApprovals?.mount(el.current, {
+      ethers: { Contract, formatUnits },
+      getReadProvider: () => readProvider(),
+      getSigner: () => (window.ethereum ? new BrowserProvider(window.ethereum).getSigner() : null),
+      getAccount: () => addr.current,
+      app: "Nodal",
+    });
+  }, []);
+  return <div ref={el} />;
+}
 
 export default function LiveSwap({ wallet }) {
   const { address, connect, isWrongChain, switchToBlockDAG } = wallet;
@@ -838,6 +856,7 @@ export default function LiveSwap({ wallet }) {
       <p style={{ margin: "auto 0 0", paddingTop: 14, fontSize: 11.5, lineHeight: 1.55, color: "var(--n-faint)" }}>
         Trades go through NodalRouter ({short(CFG.router)}) in a single transaction: your tokens reach the DEX and the proceeds come straight back to your wallet, or the whole trade reverts. For ERC-20s you first approve exactly the amount you're swapping, never an unlimited allowance.
       </p>
+      <ApprovalsPanel address={address} />
     </div>
     <RouteDetails
       quote={quote}
