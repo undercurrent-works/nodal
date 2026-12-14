@@ -438,7 +438,7 @@ const STEPS = [
 
 const FEATURES = [
   { icon: Gauge, color: "var(--n-cyan)", title: "Best execution", body: "Routes are ranked by net output after fees, not by whichever venue is easiest to integrate." },
-  { icon: ShieldCheck, color: "var(--n-purple)", title: "Non-custodial", body: "Your assets stay in your wallet until you sign. Each swap settles in one transaction, and Nodal never holds a balance between trades." },
+  { icon: ShieldCheck, color: "var(--n-purple)", title: "Non-custodial", body: "Each swap settles in one transaction: your tokens go to the DEX and the proceeds come straight back. Nodal never holds a balance between trades." },
   { icon: Eye, color: "var(--n-coral)", title: "Transparent routing", body: "Every quote shows its source, fee, and net output side by side — nothing hidden behind a single blended number." },
   { icon: Globe2, color: "var(--n-cyan)", title: "Top-10 asset support (planned)", body: "Once a BlockDAG bridge is live, the ten most liquid assets in crypto can be traded as bridged tokens alongside BlockDAG's own." },
   { icon: Network, color: "var(--n-purple)", title: "Built for chain 1404", body: "Not a generic multi-chain wrapper — routing logic is written specifically for BlockDAG's liquidity layout." },
@@ -519,10 +519,11 @@ export default function NodalLanding() {
             <HowItWorks />
           </div>
           <div className="n-view" hidden={view !== "about"}>
-            <Hero />
-            <StatsBar />
+            <Section style={{ padding: "30px 24px 0" }}>
+              <h1 style={{ margin: "0 0 8px", fontSize: 30, fontWeight: 800 }}>About Nodal</h1>
+              <p style={{ margin: 0, fontSize: 15, color: "var(--n-muted)" }}>Beta notes and answers to common questions. For the step-by-step, see <a href="#sources" style={{ color: "var(--n-cyan)" }}>How routing works</a>.</p>
+            </Section>
             <BetaBanner />
-            <Features />
             <FAQ />
           </div>
         </main>
@@ -541,7 +542,7 @@ const homeCard = { border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, t
 const HOME_STEPS = [
   { n: "1", title: "Pick your trade", body: "Choose the two tokens and the amount. Nodal reads your balances live." },
   { n: "2", title: "Every DEX is quoted", body: "Nodal asks each registered DEX on chain 1404 what you'd get, after fees and price impact." },
-  { n: "3", title: "You sign the best one", body: "The best route is shown side by side with the rest. Nothing moves until you sign, in one transaction." },
+  { n: "3", title: "You sign the best one", body: "Nodal picks the route that returns the most. Nothing moves until you sign." },
 ];
 const HOME_MORE = [
   { href: "https://reefdex.fyi", title: "Reef", body: "The DEX for chain 1404: swaps, pools and token launches. Nodal's first liquidity source." },
@@ -560,13 +561,12 @@ function HomeView() {
           Every DEX on chain 1404. <span style={{ color: "var(--n-cyan)" }}>One best price.</span>
         </h1>
         <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.65, color: "var(--n-muted)", maxWidth: 760 }}>
-          Nodal quotes every liquidity source on BlockDAG and routes your swap to whichever returns the most, after fees. Your tokens stay in your wallet until you sign, and the routing fee is 0% until a second DEX launches.
+          Nodal quotes every liquidity source on BlockDAG and routes your swap to whichever returns the most, after fees. The routing fee is 0% until a second DEX launches.
         </p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 24 }}>
           <a href="#swap" style={btnMain}>Open Nodal <ArrowRight size={16} /></a>
           <a href="#sources" style={btnAlt}>How routing works</a>
         </div>
-        <p style={{ margin: "14px 0 0", fontSize: 13, color: "var(--n-dim2)" }}>Beta on an early-stage chain · <a href="#risks" style={{ color: "inherit" }}>Beta notes &amp; risks</a></p>
       </Section>
       <Section>
         <h2 style={{ margin: "18px 0 4px", fontSize: 26, fontWeight: 800 }}>How a swap works</h2>
