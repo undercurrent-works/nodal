@@ -24,24 +24,28 @@ import {
   Sun,
   Moon,
   CandlestickChart,
+  Home as HomeIcon,
 } from "lucide-react";
 
 /* ---------------- App views (hash routed, like reefdex.fyi) ----------------
  * One page, five views: #swap (default), #markets, #bridge, #sources, #about. Every view stays in the page
  * (hidden when not active) so search engines and the FAQ anchors still find all of it.
  * Old anchors keep working: #app → swap, #how → sources, #faq → about. */
-const VIEWS = ["swap", "markets", "bridge", "sources", "about"];
+const VIEWS = ["home", "swap", "markets", "bridge", "sources", "about"];
 const VIEW_ALIAS = { terminal: "markets", app: "swap", how: "sources", faq: "about", risks: "about", more: "about" };
 const TABS = [
+  { id: "home", label: "Home", icon: HomeIcon },
   { id: "swap", label: "Swap", icon: ArrowDownUp },
   { id: "markets", label: "Markets", icon: CandlestickChart },
   { id: "bridge", label: "Bridge", icon: Globe2 },
   { id: "sources", label: "Sources", icon: Network },
   { id: "about", label: "About", icon: Info },
 ];
+// Front page (Dec 2026): no hash opens Home, except a shared swap link (?from=…&to=…), which opens Swap as before.
 function viewFromHash() {
-  if (typeof window === "undefined") return "swap";
+  if (typeof window === "undefined") return "home";
   const h = decodeURIComponent(window.location.hash.slice(1)).toLowerCase();
+  if (!h) return /[?&](from|to|amount)=/.test(window.location.search) ? "swap" : "home";
   return VIEWS.includes(h) ? h : VIEW_ALIAS[h] || "swap";
 }
 function useView() {
@@ -497,6 +501,9 @@ export default function NodalLanding() {
         <WalletNotice />
         <AppHeader view={view} />
         <main className="n-views">
+          <div className="n-view" hidden={view !== "home"}>
+            <HomeView />
+          </div>
           <div className="n-view" hidden={view !== "swap"}>
             <Ticker />
             <SwapView />
@@ -524,6 +531,85 @@ export default function NodalLanding() {
         <BottomNav view={view} />
       </div>
     </WalletContext.Provider>
+  );
+}
+
+/* ---------------- Home (Dec 2026): the front page, like Chord's and Handshake's ---------------- */
+const btnMain = { display: "inline-flex", alignItems: "center", gap: 8, padding: "13px 22px", borderRadius: 12, fontWeight: 600, fontSize: 15, textDecoration: "none", background: "var(--n-cyan)", color: "#06121a" };
+const btnAlt = { ...btnMain, background: "var(--n-shell)", color: "var(--n-ink)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 14%, transparent)" };
+const homeCard = { border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 14, background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", padding: "20px 22px", textDecoration: "none", color: "inherit", display: "block" };
+const HOME_STEPS = [
+  { n: "1", title: "Pick your trade", body: "Choose the two tokens and the amount. Nodal reads your balances live." },
+  { n: "2", title: "Every DEX is quoted", body: "Nodal asks each registered DEX on chain 1404 what you'd get, after fees and price impact." },
+  { n: "3", title: "You sign the best one", body: "The best route is shown side by side with the rest. Nothing moves until you sign, in one transaction." },
+];
+const HOME_MORE = [
+  { href: "https://reefdex.fyi", title: "Reef", body: "The DEX for chain 1404: swaps, pools and token launches. Nodal's first liquidity source." },
+  { href: "https://handshakeotc.fyi", title: "Handshake", body: "Peer-to-peer OTC: trade at the price you set, wallet to wallet." },
+  { href: "https://reefdex.fyi/scoreboard/", title: "1404 scoreboard", body: "Real activity on chain 1404, day by day. Read from the chain, no prices." },
+];
+function HomeView() {
+  return (
+    <div className="nodal-scope">
+      <Section style={{ padding: "34px 24px 8px" }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: "'Space Mono', monospace", fontSize: 12, color: "var(--n-cyan)", border: "1px solid color-mix(in srgb, var(--n-cyan) 33%, transparent)", borderRadius: 999, padding: "5px 12px", marginBottom: 16 }}>
+          <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--n-cyan)" }} />
+          on chain 1404
+        </div>
+        <h1 className="n-homeh1" style={{ margin: "0 0 14px", fontWeight: 800, lineHeight: 1.05, letterSpacing: "-0.02em", maxWidth: 820 }}>
+          Every DEX on chain 1404. <span style={{ color: "var(--n-cyan)" }}>One best price.</span>
+        </h1>
+        <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.65, color: "var(--n-muted)", maxWidth: 760 }}>
+          Nodal quotes every liquidity source on BlockDAG and routes your swap to whichever returns the most, after fees. Your tokens stay in your wallet until you sign, and the routing fee is 0% until a second DEX launches.
+        </p>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 24 }}>
+          <a href="#swap" style={btnMain}>Open Nodal <ArrowRight size={16} /></a>
+          <a href="#sources" style={btnAlt}>How routing works</a>
+        </div>
+        <p style={{ margin: "14px 0 0", fontSize: 13, color: "var(--n-dim2)" }}>Beta on an early-stage chain · <a href="#risks" style={{ color: "inherit" }}>Beta notes &amp; risks</a></p>
+      </Section>
+      <Section>
+        <h2 style={{ margin: "18px 0 4px", fontSize: 26, fontWeight: 800 }}>How a swap works</h2>
+        <p style={{ margin: "0 0 16px", fontSize: 14.5, color: "var(--n-muted)" }}>A few seconds from amount to quote.</p>
+        <div className="n-home3">
+          {HOME_STEPS.map((s) => (
+            <div key={s.n} style={homeCard}>
+              <div style={{ width: 30, height: 30, borderRadius: "50%", display: "grid", placeItems: "center", fontFamily: "'Space Mono', monospace", fontSize: 13, fontWeight: 700, color: "#06121a", background: "linear-gradient(135deg, var(--n-cyan), var(--n-purple))", marginBottom: 12 }}>{s.n}</div>
+              <h3 style={{ margin: "0 0 6px", fontSize: 17, fontWeight: 700 }}>{s.title}</h3>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--n-muted)" }}>{s.body}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Features />
+      <Section>
+        <h2 style={{ margin: "18px 0 4px", fontSize: 26, fontWeight: 800 }}>Nodal at a glance</h2>
+        <p style={{ margin: "0 0 4px", fontSize: 14.5, color: "var(--n-muted)" }}>Read live from chain 1404.</p>
+      </Section>
+      <StatsBar />
+      <Section>
+        <h2 style={{ margin: "26px 0 4px", fontSize: 26, fontWeight: 800 }}>Also from Undercurrent Works</h2>
+        <p style={{ margin: "0 0 16px", fontSize: 14.5, color: "var(--n-muted)" }}>The rest of the chain 1404 toolkit.</p>
+        <div className="n-home3">
+          {HOME_MORE.map((m) => (
+            <a key={m.title} href={m.href} target="_blank" rel="noopener" style={homeCard}>
+              <h3 style={{ margin: "0 0 6px", fontSize: 17, fontWeight: 700 }}>{m.title}</h3>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--n-muted)" }}>{m.body}</p>
+              <span style={{ display: "inline-block", marginTop: 12, fontWeight: 600, fontSize: 14, color: "var(--n-cyan)" }}>Open {m.title} ↗</span>
+            </a>
+          ))}
+        </div>
+      </Section>
+      <Section style={{ paddingBottom: 30 }}>
+        <h2 style={{ margin: "18px 0 4px", fontSize: 26, fontWeight: 800 }}>Ready when you are</h2>
+        <p style={{ margin: "0 0 16px", fontSize: 14.5, color: "var(--n-muted)" }}>Connect a wallet on the Swap tab. Nothing to sign up for.</p>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <a href="#swap" style={btnMain}>Open Nodal <ArrowRight size={16} /></a>
+          <a href="#faq" style={btnAlt}>FAQ</a>
+        </div>
+        <p style={{ margin: "16px 0 0", fontSize: 12.5, color: "var(--n-dim2)" }}>Beta: NodalRouter is not independently audited and runs on an early-stage chain. Use only what you can afford to lose. Not financial advice.</p>
+      </Section>
+    </div>
   );
 }
 
@@ -620,7 +706,7 @@ function AppHeader({ view }) {
 function BottomNav({ view }) {
   return (
     <nav className="nodal-scope n-bottomnav" aria-label="Sections">
-      {TABS.map((t) => (
+      {TABS.filter((t) => t.id !== "sources").map((t) => (
         <a key={t.id} href={"#" + t.id} className={view === t.id ? "on" : ""} aria-current={view === t.id ? "page" : undefined}>
           <t.icon size={20} strokeWidth={1.8} />
           <span>{t.label}</span>
@@ -739,6 +825,12 @@ function GlobalStyle() {
       .n-tabs{display:flex;gap:4px;background:var(--n-surface0);border:1px solid color-mix(in srgb,var(--n-white-ov) 8%,transparent);border-radius:12px;padding:4px;margin-left:6px}
       .n-tabs a{font:600 14px/1 'Instrument Sans',sans-serif;color:var(--n-muted);text-decoration:none;padding:8px 14px;border-radius:8px}
       .n-tabs a:hover{color:var(--n-ink)}
+      .n-tabs a{white-space:nowrap}
+      @media (max-width:1180px){.n-tabs a{padding:8px 10px}}
+      .n-homeh1{font-size:52px}
+      .n-home3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+      @media (max-width:860px){.n-home3{grid-template-columns:1fr}}
+      @media (max-width:620px){.n-homeh1{font-size:34px}}
       .n-tabs a.on{background:var(--n-raised2);color:var(--n-ink)}
       .n-spacer{flex:1}
       /* Backdrop (4 Dec 2026): a sea cave with light coming in through several openings onto one pool (many routes, one
