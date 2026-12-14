@@ -537,6 +537,8 @@ const MENU = [
     { href: "/rpcs", label: "Public RPC list" },
     { href: "mailto:security@nodaldex.fyi", label: "Report a security issue" },
     { href: "https://reefdex.fyi/reefguard/", label: "ReefGuard: bug bounties in SHARK", ext: true },
+    { href: "https://reefdex.fyi/roadmap/#nodal", label: "Roadmap", ext: true },
+    { href: "https://reefdex.fyi/scoreboard/", label: "1404 scoreboard", ext: true },
   ] },
   { title: "Also on BlockDAG", links: [
     { href: "https://reefdex.fyi", label: "Reef DEX", ext: true },
