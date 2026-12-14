@@ -447,7 +447,7 @@ const FEATURES = [
 
 const FAQS = [
   { q: "What is Nodal?", a: "Nodal is a trade routing layer for BlockDAG (chain ID 1404). Instead of trading against a single DEX, you submit a trade once and Nodal compares it across every liquidity source it supports, then routes you to whichever one returns the most." },
-  { q: "Which chain does this run on?", a: "BlockDAG mainnet exclusively, chain ID 1404." },
+  { q: "Which chain does this run on?", a: "BlockDAG mainnet exclusively, chain ID 1404. Two separate networks use this ID in public chain lists, so check which RPC your wallet is on before you sign. The public RPC list in the footer shows the ones Nodal uses." },
   { q: "Does Nodal ever hold my funds?", a: "Not between trades. When you swap, your tokens pass through the NodalRouter contract to the chosen DEX and the proceeds come straight back to your wallet, all inside one transaction. If anything fails, including the price moving past your slippage limit, the whole transaction reverts and nothing moves. For tokens (not BDAG) you first approve NodalRouter for exactly the amount you're swapping, never an unlimited allowance." },
   { q: "What does Nodal charge?", a: "Nothing at the moment. While Reef is the only liquidity source, Nodal's routing fee is 0%, so swapping through Nodal costs the same as swapping on Reef directly (you pay only Reef's 0.30% pool fee). Once a second DEX is live and there are real prices to compare, a small fee may be switched on. It's set in the contract, can never go above 1%, needs 2 of 3 multisig keys to change, and is always shown as its own line before you confirm." },
   { q: "Which liquidity sources are live right now?", a: "One: Reef, an AMM DEX on chain 1404. Reef is built by the same team as Nodal — we say so up front because Nodal's job is to route you to the best price, and with a single source there is nothing to compare yet. More sources are added, with one on-chain transaction each, as other DEXs launch real liquidity." },
@@ -607,7 +607,6 @@ function HomeView() {
           <a href="#swap" style={btnMain}>Open Nodal <ArrowRight size={16} /></a>
           <a href="#faq" style={btnAlt}>FAQ</a>
         </div>
-        <p style={{ margin: "16px 0 0", fontSize: 12.5, color: "var(--n-dim2)" }}>Beta: NodalRouter is not independently audited and runs on an early-stage chain. Use only what you can afford to lose. Not financial advice.</p>
       </Section>
     </div>
   );
@@ -1465,8 +1464,7 @@ function Footer() {
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <Logo size={22} />
         </div>
-        <p style={{ margin: 0, fontSize: 13, color: "var(--n-dim2)" }}>Built for BlockDAG · chain 1404 · not independently audited · <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>security review</a> · security reports: <a href="mailto:security@nodaldex.fyi" style={{ color: "var(--n-muted)" }}>security@nodaldex.fyi</a> · <a href="/overview.pdf" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>overview brief (PDF)</a> · <a href="/rpcs" style={{ color: "var(--n-muted)" }}>public RPC list</a> · built by <a href="https://undercurrent-works.pages.dev" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>Undercurrent Works</a></p>
-        <p style={{ margin: 0, flexBasis: "100%", fontSize: 12.5, color: "var(--n-dim2)" }}>Chain ID 1404 appears in public chain lists such as chainid.network and viem. Two separate networks use this ID, so check which RPC your wallet is on before you sign.</p>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--n-dim2)" }}>Built for BlockDAG · chain 1404 · <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>security review</a> · security reports: <a href="mailto:security@nodaldex.fyi" style={{ color: "var(--n-muted)" }}>security@nodaldex.fyi</a> · <a href="/overview.pdf" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>overview brief (PDF)</a> · <a href="/rpcs" style={{ color: "var(--n-muted)" }}>public RPC list</a> · built by <a href="https://undercurrent-works.pages.dev" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>Undercurrent Works</a></p>
       </Section>
     </div>
   );

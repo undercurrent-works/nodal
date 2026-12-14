@@ -157,7 +157,7 @@ export default function Markets({ active }) {
           </tbody>
         </table>
       </div>
-      <p className="n-mk-note">Volume and liquidity in BDAG. Change compares the latest pool price with the price at the start of the window. Data: Reef Terminal (reefdex.fyi, Terminal tab). Not financial advice; new tokens can lose all their value.</p>
+      <p className="n-mk-note">Volume and liquidity in BDAG. Change compares the latest pool price with the price at the start of the window. Data: Reef Terminal (reefdex.fyi, Terminal tab).</p>
     </section>
   );
 }
