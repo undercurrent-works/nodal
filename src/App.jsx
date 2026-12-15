@@ -567,6 +567,7 @@ function HomeView() {
           <a href="#swap" style={btnMain}>Open Nodal <ArrowRight size={16} /></a>
           <a href="#sources" style={btnAlt}>How routing works</a>
         </div>
+        <NetLine />
       </Section>
       <Section>
         <h2 style={{ margin: "18px 0 4px", fontSize: 26, fontWeight: 800 }}>How a swap works</h2>
@@ -1022,6 +1023,36 @@ function Hero() {
   );
 }
 
+// One line under the hero: is the chain up, latest block, how many public RPCs answer. Uses the
+// results of the RPC status panel's own check (it runs once on page load), so no extra requests.
+function NetLine() {
+  const [st, setSt] = useState(() => window.__nodalRpcState || { state: "checking" });
+  useEffect(() => {
+    const on = (e) => setSt(e.detail);
+    window.addEventListener("nodal-rpc-status", on);
+    return () => window.removeEventListener("nodal-rpc-status", on);
+  }, []);
+  const color = st.state === "up" ? "var(--n-dot-ok)" : st.state === "warn" ? "var(--n-dot-warn)" : st.state === "down" ? "var(--n-dot-bad)" : "var(--n-faint)";
+  const text = st.state === "checking"
+    ? "Checking BlockDAG…"
+    : st.state === "down"
+      ? `BlockDAG RPCs not answering right now · 0 of ${st.total || 0} public RPCs`
+      : `BlockDAG is live${st.block ? ` · block ${st.block.toLocaleString("en-US")}` : ""} · ${st.up} of ${st.total} public RPCs answering`;
+  return (
+    <p className="n-netline" style={{ margin: "18px 0 0", fontSize: 13, lineHeight: 1.6, color: "var(--n-muted)" }}>
+      <span style={{ display: "inline-block", verticalAlign: "1px", marginRight: 8, width: 8, height: 8, borderRadius: "50%", background: color, boxShadow: st.state === "up" ? `0 0 8px ${color}` : "none" }} />
+      <span>{text}</span>
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new Event("nodal-open-rpc"))}
+        style={{ marginLeft: 8, background: "none", border: 0, padding: 0, font: "inherit", fontWeight: 600, color: "var(--n-cyan)", cursor: "pointer" }}
+      >
+        See RPC status
+      </button>
+    </p>
+  );
+}
+
 function StatsBar() {
   // Real numbers only: tokens with a live pool are read from the chain. No dollar price is shown,
   // because the community chain's BDAG has no established outside market price.
@@ -1221,8 +1252,10 @@ function RpcStatusPanel() {
     const up = rows.filter((r) => r.state === "up").length;
     const pending = rows.some((r) => r.state === "checking");
     const state = summary?.kind === "warn" ? "warn" : up ? "up" : pending || !rows.length ? "checking" : "down";
-    window.__nodalRpcState = { state, up };
-    window.dispatchEvent(new CustomEvent("nodal-rpc-status", { detail: { state, up } }));
+    const total = rows.length;
+    const block = rows.reduce((m, r) => (r.state === "up" && r.blockNumber > m ? r.blockNumber : m), 0) || null;
+    window.__nodalRpcState = { state, up, total, block };
+    window.dispatchEvent(new CustomEvent("nodal-rpc-status", { detail: { state, up, total, block } }));
   }, [rows, summary]);
 
   const checkAll = async (refresh = false) => {
