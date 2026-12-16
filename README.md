@@ -17,8 +17,8 @@ A DEX aggregator for BlockDAG (chain ID 1404). Nodal compares the liquidity sour
 | Treasury (fee recipient) | `0x8A8F4E1d70F889C5aA2579E8ff2826e4fE8B2127` |
 | NodalReefAdapter (registered as source `reef`) | `0x4b60D344eDA7E3D859739B5AbC1176d756E22d56` |
 
-RPC endpoints are not hard-coded any more. `api/rpcs.js` (a Vercel function, served at
-https://nodaldex.fyi/api/rpcs) reads the community node board at https://bdag.community/chain#nodes and returns the
+RPC endpoints are not hard-coded any more. `functions/api/rpcs.js` (a Cloudflare Pages Function, served at
+https://nodaldex.fyi/api/rpcs; the logic lives in `api/_rpcList.js`) reads the community node board at https://bdag.community/chain#nodes and returns the
 endpoints it lists, marking which are healthy (on chain 1404, near the head, matching block hashes). Nodes the board
 flags as the fork or retired are never used. The site's quotes and RPC status panel use that list, so a node that
 shuts down drops off and a new one appears without a site update. If the list can't be loaded, the site falls back to
@@ -33,7 +33,8 @@ the built-in list in `src/rpcRegistry.js`. Handshake and Reef use the same endpo
 | `REMIX-TESTING-GUIDE.md` | Step-by-step guide for the testing team (deploy, mint, quote, approve, swap in Remix) |
 | `SEPOLIA-VALIDATION-GUIDE.md` | Validating the router against a real Uniswap V2 deployment on Sepolia |
 | `testing/nodal-remix-frontend.html` | Standalone wallet-connected page for driving a deployed router during testing (open it in a browser; paste in the contract address) |
-| `src/`, `index.html`, `public/` | The marketing/app website (React + Vite), deployed to Vercel |
+| `src/`, `index.html`, `public/` | The marketing/app website (React + Vite), deployed to Cloudflare Pages |
+| `functions/api/rpcs.js`, `api/_rpcList.js` | The shared `/api/rpcs` list (Pages Function). `api/rpcs.js` + `vercel.json` are the old Vercel version, kept until the domain has moved |
 | `adapters/reef/` | `NodalReefAdapter.sol` lets Nodal route through Reef (Reef renames the V2 BDAG swap functions), plus its tests and `REEF-ACTIVATION-GUIDE.md` |
 | `docs/diagrams/` | Routing-architecture and fee-breakdown diagrams (SVG + PNG; the fee diagram shows the original 0.15% fee) |
 
@@ -49,9 +50,11 @@ the built-in list in `src/rpcRegistry.js`. Handshake and Reef use the same endpo
 npm install
 npm run dev      # local dev server
 npm run build    # production build into dist/
+npm test         # the /api/rpcs function, with the node board stood in for
 ```
 
-Pushes to `main` redeploy the site on Vercel.
+Hosting: Cloudflare Pages (free plan), connected to this repo. Build command `npm run build`, output folder
+`dist`; the `functions/` folder is picked up automatically. Pushes to `main` redeploy the site.
 
 ## Admin actions (via the multisig)
 
