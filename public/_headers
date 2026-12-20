@@ -1,0 +1,4 @@
+# Clickjacking protection (ReefGuard report, 20 Dec 2026): other sites cannot put these pages in a frame.
+/*
+  Content-Security-Policy: frame-ancestors 'self'
+  X-Frame-Options: SAMEORIGIN
