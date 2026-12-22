@@ -418,7 +418,7 @@ const TOKENS = [...NATIVE_TOKENS, ...BRIDGED_TOKENS];
 
 
 // Live, on-chain liquidity sources registered with NodalRouter (shown in the Sources section).
-const NODAL_ROUTER_ADDRESS = "0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672";
+const NODAL_ROUTER_ADDRESS = "0x085f21378683Ca64425c39d751ce44DDe890137D";
 const LIVE_SOURCES = [
   {
     name: "Reef",

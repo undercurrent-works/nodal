@@ -5,13 +5,13 @@ publish ourselves, so anyone can re-run it and get the same result.
 
 | Contract | Address (chain 1404) | Source |
 |---|---|---|
-| NodalRouter | `0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672` | [`NodalRouter.sol`](../NodalRouter.sol) |
+| NodalRouter | `0x085f21378683Ca64425c39d751ce44DDe890137D` | [`NodalRouter.sol`](../NodalRouter.sol) |
 | NodalReefAdapter | `0x4b60D344eDA7E3D859739B5AbC1176d756E22d56` | [`adapters/reef/NodalReefAdapter.sol`](../adapters/reef/NodalReefAdapter.sol) |
 
-Last run: **22 November 2026**, on the source files unchanged since deployment (30 Sep 2026):
+Last run: **22 December 2026**, on the source of the router deployed that day (the adapter is unchanged since 30 Sep 2026):
 
 ```
-1480631fea6e778cf4ba3f6abc5b580e0e02c45b689e248e16080fa6f583d227  NodalRouter.sol
+0c71836821f431de95ac979f5d720309a963839ec5d554f4ee17a3d0c08a1f9d  NodalRouter.sol
 5bed02a02568c072fdf6119fb2225c7daf985baf47c69c5207fb8d50f58c2169  adapters/reef/NodalReefAdapter.sol
 ```
 
@@ -19,8 +19,8 @@ Last run: **22 November 2026**, on the source files unchanged since deployment (
 
 | Check | Result |
 |---|---|
-| Slither 0.11.6, 102 detectors | **No high, medium or low findings.** Informational only (below). |
-| Foundry fuzz tests, 10,000 runs each | **17 / 17 pass** |
+| Slither 0.11.6, 102 detectors | **No high or low findings.** One medium-rated note on the router, a false alarm, and informational ones (below). |
+| Foundry fuzz tests, 10,000 runs each | **21 / 21 pass** |
 | Foundry invariant tests, 1,000 runs × 100 calls | **3 / 3 pass** (100,000 random calls each) |
 | Do the tests catch real bugs? | Yes: each protection below was deliberately broken and at least one test failed every time |
 
@@ -32,6 +32,7 @@ What it reports, and why it's fine:
 
 | Detector | Where | Why it's acceptable |
 |---|---|---|
+| uninitialized-local (medium) | NodalRouter `_enforceBdagLegs`, `touches` | A bool that is meant to start as `false`, which is Solidity's default. No effect. |
 | low-level-calls | NodalRouter `_settleNativeOut` | Sending native BDAG needs `.call{value:}`; both results are checked with `require`. |
 | low-level-calls | NodalReefAdapter `_call` | Used so tokens that return nothing (non-standard ERC-20s) still work; the result is checked. |
 | naming-convention | `WBDAG()` | Matches Reef's router interface name. Style only. |
@@ -69,6 +70,9 @@ Each fuzz test runs 10,000 times with random amounts, prices and fee settings:
 - **Admin:** every owner-only function refuses any other address.
 - **Slippage floor:** a swap that would pay less than the user's minimum reverts, and the user keeps their tokens.
 - **Per-trade caps** (tokens and native BDAG): over the cap reverts, at or under it goes through.
+- **BDAG limit on every step:** wrapped BDAG in, BDAG or wrapped BDAG out, and BDAG in the middle of a route: over the
+  limit reverts, at or under it goes through.
+- **Same token in and out:** refused, and the user keeps their tokens.
 - **Pause:** blocks swaps but quotes still work.
 - **Quote = execution:** what `quoteAll` shows is exactly what the swap pays.
 - **A dishonest DEX** that reports one amount but delivers less: Nodal pays out only what really arrived, and the
@@ -93,6 +97,8 @@ Each protection was removed from a copy of the contract to check a test fails:
 | `nonReentrant` on a swap | `test_reentrancyFromSourceBlocked` |
 | 1% fee cap | `testFuzz_feeCannotExceedCap` |
 | slippage check | `testFuzz_slippageFloor`, `test_shortChangingRouter_stoppedBySlippageFloor` |
+| BDAG limit on each route step | `testFuzz_bdagCap_wrappedIn`, `testFuzz_bdagCap_paidOut`, `testFuzz_bdagCap_middleOfRoute` |
+| same-token check | `testFuzz_sameTokenRouteRefused` |
 | per-trade cap check | `testFuzz_perTradeCap`, `testFuzz_nativeCap` |
 
 Re-run (Foundry, forge 1.x):

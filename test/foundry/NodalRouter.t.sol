@@ -218,6 +218,8 @@ contract NodalRouterTest is Test {
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, who));
         nodal.setMaxAmountIn(address(tokA), 1);
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, who));
+        nodal.setWrappedNative(address(wbdag), true);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, who));
         nodal.registerSource(keccak256("x"), who, "x");
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, who));
         nodal.rescueToken(address(tokA), who, 0);
@@ -262,6 +264,75 @@ contract NodalRouterTest is Test {
         vm.prank(user);
         if (value > cap) vm.expectRevert("exceeds per-tx cap");
         nodal.swapExactBDAGForTokens{value: value}(SRC, 0, _path(address(wbdag), address(tokB)), block.timestamp);
+    }
+
+    // ---- the BDAG cap covers every BDAG step of a trade (ReefGuard, 22 Dec 2026)
+
+    function _bdagCap(uint96 cap) internal {
+        nodal.setMaxAmountIn(address(0), cap);
+        nodal.setWrappedNative(address(wbdag), true);
+    }
+
+    function testFuzz_bdagCap_wrappedIn(uint96 cap, uint96 amountIn) public {
+        cap = uint96(bound(cap, 1, type(uint96).max - 1));
+        amountIn = uint96(bound(amountIn, 1, type(uint96).max));
+        _bdagCap(cap);
+        dex.setRate(address(wbdag), address(tokB), 1e18);
+        wbdag.mint(user, amountIn);
+        vm.startPrank(user);
+        wbdag.approve(address(nodal), amountIn);
+        if (amountIn > cap) vm.expectRevert("exceeds per-tx cap");
+        nodal.swapExactTokensForTokens(SRC, amountIn, 0, _path(address(wbdag), address(tokB)), block.timestamp);
+        vm.stopPrank();
+    }
+
+    function testFuzz_bdagCap_paidOut(uint96 cap, uint96 amountIn, uint64 rate, bool asWrapped) public {
+        cap = uint96(bound(cap, 1, type(uint96).max - 1));
+        amountIn = uint96(bound(amountIn, 1, type(uint96).max));
+        rate = uint64(bound(rate, 1e15, 18e18));
+        _bdagCap(cap);
+        dex.setRate(address(tokA), address(wbdag), rate);
+        wbdag.mint(address(dex), type(uint128).max);
+        uint256 out = (uint256(amountIn) * rate) / 1e18;
+        tokA.mint(user, amountIn);
+        vm.startPrank(user);
+        tokA.approve(address(nodal), amountIn);
+        if (out > cap) vm.expectRevert("exceeds per-tx cap");
+        if (asWrapped) nodal.swapExactTokensForTokens(SRC, amountIn, 0, _path(address(tokA), address(wbdag)), block.timestamp);
+        else nodal.swapExactTokensForBDAG(SRC, amountIn, 0, _path(address(tokA), address(wbdag)), block.timestamp);
+        vm.stopPrank();
+    }
+
+    function testFuzz_bdagCap_middleOfRoute(uint96 cap, uint96 amountIn, uint64 rate) public {
+        cap = uint96(bound(cap, 1, type(uint96).max - 1));
+        amountIn = uint96(bound(amountIn, 1, type(uint96).max));
+        rate = uint64(bound(rate, 1e15, 18e18));
+        _bdagCap(cap);
+        dex.setRate(address(tokA), address(wbdag), rate);
+        dex.setRate(address(wbdag), address(tokB), 1e18);
+        address[] memory p = new address[](3);
+        (p[0], p[1], p[2]) = (address(tokA), address(wbdag), address(tokB));
+        tokA.mint(user, amountIn);
+        vm.startPrank(user);
+        tokA.approve(address(nodal), amountIn);
+        if ((uint256(amountIn) * rate) / 1e18 > cap) vm.expectRevert("exceeds per-tx cap");
+        nodal.swapExactTokensForTokens(SRC, amountIn, 0, p, block.timestamp);
+        vm.stopPrank();
+    }
+
+    function testFuzz_sameTokenRouteRefused(uint96 amountIn) public {
+        amountIn = uint96(bound(amountIn, 1, type(uint96).max));
+        address[] memory p = new address[](3);
+        (p[0], p[1], p[2]) = (address(tokA), address(tokB), address(tokA));
+        dex.setRate(address(tokA), address(tokB), 1e18);
+        dex.setRate(address(tokB), address(tokA), 2e18);
+        tokA.mint(user, amountIn);
+        vm.startPrank(user);
+        tokA.approve(address(nodal), amountIn);
+        vm.expectRevert("same token in and out");
+        nodal.swapExactTokensForTokens(SRC, amountIn, 0, p, block.timestamp);
+        vm.stopPrank();
+        assertEq(tokA.balanceOf(user), amountIn, "nothing spent");
     }
 
     function test_pauseBlocksSwapsButNotQuotes() public {
