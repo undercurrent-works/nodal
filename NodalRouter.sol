@@ -385,11 +385,15 @@ contract NodalRouter is Ownable, ReentrancyGuard, Pausable {
         uint256 minNetAmountOut
     ) private returns (uint256 netAmountOut) {
         uint256 fee = (grossAmountOut * feeBps) / 10000;
-        netAmountOut = grossAmountOut - fee;
-        require(netAmountOut >= minNetAmountOut, "slippage");
-
         if (fee > 0) IERC20(tokenOut).safeTransfer(treasury, fee);
-        IERC20(tokenOut).safeTransfer(msg.sender, netAmountOut);
+
+        // ReefGuard, 22 Dec 2026: the minimum is held against what reaches the trader's wallet, not what is sent.
+        // A token that takes a cut of every transfer takes one here too, so checking before this transfer let a
+        // trader end up below the minimum they signed. The event and return value report the received amount.
+        uint256 userBefore = IERC20(tokenOut).balanceOf(msg.sender);
+        IERC20(tokenOut).safeTransfer(msg.sender, grossAmountOut - fee);
+        netAmountOut = IERC20(tokenOut).balanceOf(msg.sender) - userBefore;
+        require(netAmountOut >= minNetAmountOut, "slippage");
 
         emit SwapExecuted(msg.sender, sourceId, tokenIn, tokenOut, amountIn, grossAmountOut, fee, netAmountOut);
     }

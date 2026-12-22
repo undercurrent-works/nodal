@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { BrowserProvider, Contract, Interface, JsonRpcProvider, ZeroAddress, decodeBytes32String, formatUnits, getAddress, parseUnits } from "ethers";
 import "./approvals.js"; // sets window.UWApprovals: the shared "Your approvals" check used on Reef, Nodal and Handshake
 import { getReadRpcs } from "./rpcRegistry.js";
-import { tokenCheckFor, worstOf } from "./tokenCheck.js";
+import { tokenCheckFor, worstOf, taxCheck, isTaxed } from "./tokenCheck.js";
 import TokenPicker from "./TokenPicker.jsx";
 import { ArrowDownUp, AlertTriangle, Loader2, Wallet, Check, ExternalLink } from "lucide-react";
 
@@ -355,7 +355,7 @@ export default function LiveSwap({ wallet }) {
       const rpcUrls = CFG.rpc ? [CFG.rpc] : await getReadRpcs();
       return tokenCheckFor({ token: t, ro, rpcUrls, factory: CFG.factory, wbdag: CFG.wbdag, loadPairs: loadReefPairs });
     })()
-      .then((r) => live && setTokCheck({ key: checkKey, sym: t.symbol, buying, address: t.address, state: "ok", items: r.items }))
+      .then((r) => live && setTokCheck({ key: checkKey, sym: t.symbol, buying, address: t.address, state: "ok", items: r.items, taxed: r.taxed }))
       .catch(() => live && setTokCheck({ key: checkKey, sym: t.symbol, buying, address: t.address, state: "error", items: [] }));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -584,6 +584,7 @@ export default function LiveSwap({ wallet }) {
   if (loadErr) blocker = loadErr;
   else if (status.paused) blocker = "Nodal is paused right now";
   else if (!toToken) blocker = "Choose a token to receive";
+  else if (tokCheck && tokCheck.state === "ok" && tokCheck.taxed) blocker = `${tokCheck.sym} has a transfer tax, so Nodal can't trade it`;
   else if (!amount || !(Number(amount) > 0)) blocker = "Enter an amount";
   else if (quoteErr) blocker = quoteErr;
   else if (quoting || !quote) blocker = "Getting quote…";
@@ -615,6 +616,14 @@ export default function LiveSwap({ wallet }) {
       const latest = await ro.getBlock("latest");
       const deadline = BigInt(latest.timestamp) + BigInt(DEADLINE_SECS);
       const { path, amountIn, best } = quote;
+      // Read the tax again right before signing, in case the token check was still loading or the token changed it.
+      // A read that fails isn't a yes: the token check box already shows it as "couldn't check".
+      for (const t of [fromToken, toToken]) {
+        if (!t.native && isTaxed(await taxCheck(ro, lc(t.address)).catch(() => null))) {
+          setTxErr(`${t.symbol} takes a cut of every transfer, so you could get less than your minimum. Nodal can't trade it. Nothing was sent.`);
+          return;
+        }
+      }
 
       if (!fromToken.native) {
         const erc = new Contract(fromToken.address, ERC20_ABI, signer);

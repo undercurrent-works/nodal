@@ -94,6 +94,10 @@ export async function nodesAgree(pair, urls) {
   return { agree: Math.max(...Object.values(counts)), of: got.length };
 }
 
+// A token with a clear transfer tax isn't traded here (ReefGuard, 22 Dec 2026): NodalRouter 0x085f… checks the minimum
+// before its last transfer, which such a token taxes again. The router source is fixed; this stays until it's redeployed.
+export const isTaxed = (tax) => !!tax && !tax.scaled;
+
 // null = no fee setting found. Throws when a node didn't answer: that's "couldn't check", never "no tax".
 export async function taxCheck(ro, a) {
   if (NO_TAX.has(a)) return null;
@@ -189,7 +193,7 @@ export async function runTokenCheck({ token, ro, rpcUrls, factory, wbdag, loadPa
   // Transfer tax
   if (tax === undefined) items.push(["na", "Transfer tax: couldn't check"]);
   else if (tax && tax.scaled) items.push(["warn", `Fee setting with an unusual value (${tax.name}): it may be a transfer tax, so test with a small amount`]);
-  else if (tax) items.push(["bad", `Transfer tax setting found (${tax.name}): you may get less than quoted, and selling can fail`]);
+  else if (tax) items.push(["bad", `Transfer tax setting found (${tax.name}): Nodal can't trade this token. It takes a cut of every transfer, so you could get less than your minimum`]);
   else items.push(["ok", "Transfer tax 0% (no fee settings found)"]);
 
   // LP lock on the token's BDAG pool on Reef
@@ -236,7 +240,7 @@ export async function runTokenCheck({ token, ro, rpcUrls, factory, wbdag, loadPa
     else if (n.agree === n.of) items.push(["ok", `${n.agree} of ${n.of} nodes agree on this pool`]);
     else items.push(["bad", `Nodes disagree on this pool (${n.agree} of ${n.of} match): wait before trading`]);
   }
-  return { items, partial: items.some((x) => x[0] === "na") };
+  return { items, partial: items.some((x) => x[0] === "na"), taxed: isTaxed(tax) };
 }
 
 // Partial results are kept 15 s (so a retry happens soon), full results 2 minutes.
