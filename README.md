@@ -2,7 +2,7 @@
 
 A DEX aggregator for BlockDAG (chain ID 1404). Nodal compares the liquidity sources registered with its router contract and sends each trade through whichever one returns the most, with any routing fee shown as its own line (0% while Reef is the only source; capped at 1% in the contract).
 
-**Status: beta.** The router is live on BlockDAG mainnet with **one liquidity source, Reef** (registered 30 Sep 2026 via `NodalReefAdapter`; Reef is built by the same team as Nodal). Trades are capped at 100 BDAG and 1,000,000 NOCAP each during the beta. The website's Swap tab trades live through NodalRouter; the Bridge tab is still a labelled preview.
+**Status: beta.** The router is live on BlockDAG mainnet with **one liquidity source, Reef** (registered 30 Sep 2026 via `NodalReefAdapter`; Reef is built by the same team as Nodal). Trades are capped at 1,000,000 BDAG (going in, coming out or passing through the route) and 1,000,000 NOCAP each during the beta. The website's Swap tab trades live through NodalRouter; the Bridge tab is still a labelled preview.
 
 - Website: https://nodaldex.fyi
 - Chain: BlockDAG, chain ID `1404` (`0x57c`)
@@ -12,7 +12,8 @@ A DEX aggregator for BlockDAG (chain ID 1404). Nodal compares the liquidity sour
 
 | What | Address |
 |---|---|
-| NodalRouter | `0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672` |
+| NodalRouter (since 22 Dec 2026) | `0x085f21378683Ca64425c39d751ce44DDe890137D` |
+| NodalRouter v1 (retired 22 Dec 2026) | `0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672` |
 | Owner: 2-of-3 multisig (Trezor + 2 Ledgers) | `0x4E2401bFD24c66166fABF9Cc5cD5B6B2c5c860fc` |
 | Treasury (fee recipient) | `0x8A8F4E1d70F889C5aA2579E8ff2826e4fE8B2127` |
 | NodalReefAdapter (registered as source `reef`) | `0x4b60D344eDA7E3D859739B5AbC1176d756E22d56` |
@@ -68,7 +69,7 @@ Every owner-only call takes three steps: **submit** (first signature), **confirm
 
 ### In Remix (works with both hardware wallets through MetaMask)
 
-1. Load NodalRouter at `0xA06f…4672`. Fill in the inputs of the function you want, e.g. `pause`, then click its
+1. Load NodalRouter at `0x085f…137D`. Fill in the inputs of the function you want, e.g. `pause`, then click its
    **Calldata** copy button. **Don't** click Transact; your wallet isn't the owner any more, so it would just fail.
 2. Load the multisig at `0x4E2401bFD24c66166fABF9Cc5cD5B6B2c5c860fc` using this interface:
 
@@ -86,7 +87,7 @@ Every owner-only call takes three steps: **submit** (first signature), **confirm
        function required() external view returns (uint256);
    }
    ```
-3. MetaMask on the **Trezor** account: `submitTransaction(0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672, 0, <pasted calldata>)`.
+3. MetaMask on the **Trezor** account: `submitTransaction(0x085f21378683Ca64425c39d751ce44DDe890137D, 0, <pasted calldata>)`.
    The new `txId` is `transactionCount() - 1`.
 4. MetaMask on the **Ledger** account: `confirmTransaction(txId)`.
 5. Any account: `executeTransaction(txId)`, then check `transactions(txId)` shows `executed: true`.
@@ -97,7 +98,7 @@ Run `scripts/propose-multisig-tx.js` from the `reef-dex` project, with `MS_TARGE
 submit step from a network whose signer is one of the two owners (`blockdagLedger` for the Ledger).
 
 ```bash
-MS_CMD=submit  MS_TARGET=0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672 MS_SIG="pause()" \
+MS_CMD=submit  MS_TARGET=0x085f21378683Ca64425c39d751ce44DDe890137D MS_SIG="pause()" \
   npx hardhat run scripts/propose-multisig-tx.js --network blockdagLedger
 MS_CMD=confirm MS_TXID=<txId> npx hardhat run scripts/propose-multisig-tx.js --network <other owner>
 MS_CMD=execute MS_TXID=<txId> npx hardhat run scripts/propose-multisig-tx.js --network blockdag
@@ -115,6 +116,7 @@ Common `MS_SIG` / `MS_ARGS` values:
 | Resume | `unpause()` | none |
 | Switch a source off/on | `setSourceActive(bytes32,bool)` | `0x7265656600000000000000000000000000000000000000000000000000000000,false` |
 | Add a new DEX | `registerSource(bytes32,address,string)` | `<id>,<router or adapter>,<Name>` |
+| Mark a wrapped-BDAG token (counts towards the BDAG cap) | `setWrappedNative(address,bool)` | `<token>,true` |
 | Change a trade cap | `setMaxAmountIn(address,uint256)` | `<token, or 0x000…000 for BDAG>,<amount in wei>` |
 | Change the fee (max 100 = 1%) | `setFeeBps(uint16)` | `15` |
 | Change fee recipient | `setTreasury(address)` | `<address>` |
@@ -123,9 +125,9 @@ Common `MS_SIG` / `MS_ARGS` values:
 
 ## Source verification
 
-- **NodalRouter** is verified on [explorer.bdagexplorer.com](https://explorer.bdagexplorer.com/address/0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672)
-  ("partial match": identical code, only Remix's metadata fingerprint differs). Source: `verify/NodalRouter.flat.sol`
-  (OpenZeppelin 5.0.2 inlined), with Solidity 0.8.24, optimizer on / 200 runs, EVM `berlin`.
+- **NodalRouter** (`0x085f21378683Ca64425c39d751ce44DDe890137D`): the code on chain is identical to what `verify/NodalRouter.flat.sol` compiles to
+  (OpenZeppelin 5.0.2 inlined; Solidity 0.8.24, optimizer on / 200 runs, EVM `berlin`), apart from Remix's metadata
+  fingerprint. Checked on 22 Dec 2026.
 - **NodalReefAdapter** can't be verified on that explorer yet. Its verifier compares runtime bytecode byte-for-byte
   and doesn't mask Solidity *immutables*. The adapter stores the Reef router address as an immutable in 8 places.
   Compiling `verify/NodalReefAdapter.sol` with the same settings gives code identical to the deployed contract once

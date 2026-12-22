@@ -37,7 +37,7 @@ To re-run: in a Hardhat project with Reef's `contracts/` folder, add `NodalRoute
 | Reef router (constructor argument) | `0xbd6fbA41Ab84292163A599510a12d6Bf8B7CCc76` |
 | Reef WBDAG (use in swap paths) | `0x62ba5c4F067989a7f6644488C875bEa69Bfa1FBA` |
 | NOCAP | `0x17AEE3EEDA0d12E3A6a9A6078d028B88F9C91752` |
-| NodalRouter | `0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672` |
+| NodalRouter | `0x085f21378683Ca64425c39d751ce44DDe890137D` |
 | Source ID for Reef (`bytes32("reef")`) | `0x7265656600000000000000000000000000000000000000000000000000000000` |
 
 ## Steps (Remix + MetaMask on chain 1404)
@@ -67,7 +67,7 @@ A cap of 0 means uncapped, which is the current setting.
 
 ### 4. Register Reef as a source
 
-From the **NodalRouter owner** wallet, call `registerSource` on NodalRouter at `0xA06f…4672`:
+From the **NodalRouter owner** wallet, call `registerSource` on NodalRouter at `0x085f…137D`:
 
 - `id`: `0x7265656600000000000000000000000000000000000000000000000000000000`
 - `router`: **the adapter address from step 1** (not Reef's router)

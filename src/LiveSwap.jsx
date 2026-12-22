@@ -24,7 +24,7 @@ const env = (typeof import.meta !== "undefined" && import.meta.env) || {};
 const CFG = {
   chainId: Number(env.VITE_CHAIN_ID || 1404),
   rpc: env.VITE_RPC_URL || null, // local testing override; otherwise the live list (rpcRegistry.js)
-  router: env.VITE_NODAL_ROUTER || "0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672",
+  router: env.VITE_NODAL_ROUTER || "0x085f21378683Ca64425c39d751ce44DDe890137D",
   // Token discovery and path finding use Reef's factory, since Reef is the live source.
   // When a second DEX is registered, extend discovery to its factory too.
   factory: env.VITE_REEF_FACTORY || "0x9603042044b6B1A1637c508F731ba01219142239",
@@ -226,7 +226,9 @@ export function loadLiveTokens() {
   return _liveTokens;
 }
 
-// Recent swaps through NodalRouter, newest first, read from the chain's SwapExecuted events.
+// Recent swaps through NodalRouter, newest first, read from the chain's SwapExecuted events. Includes the first
+// router (retired 22 Dec 2026), so the history carries over.
+const OLD_ROUTERS = ["0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672"];
 const SWAP_EVENT = new Interface([
   "event SwapExecuted(address indexed user, bytes32 indexed sourceId, address tokenIn, address tokenOut, uint256 amountIn, uint256 grossAmountOut, uint256 fee, uint256 netAmountOut)",
 ]);
@@ -241,7 +243,7 @@ async function loadRecentTrades(tokens, want = 5) {
     const from = Math.max(ROUTER_FROM_BLOCK, to - span + 1);
     let logs;
     try {
-      logs = await ro.getLogs({ address: CFG.router, topics: [topic], fromBlock: from, toBlock: to });
+      logs = await ro.getLogs({ address: [CFG.router, ...OLD_ROUTERS], topics: [topic], fromBlock: from, toBlock: to });
     } catch (e) {
       if (span > 20000) { span = Math.floor(span / 4); continue; } // RPC range limit: retry smaller
       throw e;
