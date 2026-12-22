@@ -3,6 +3,7 @@ import { BrowserProvider, Contract, Interface, JsonRpcProvider, ZeroAddress, dec
 import "./approvals.js"; // sets window.UWApprovals: the shared "Your approvals" check used on Reef, Nodal and Handshake
 import { getReadRpcs } from "./rpcRegistry.js";
 import { tokenCheckFor, worstOf } from "./tokenCheck.js";
+import TokenPicker from "./TokenPicker.jsx";
 import { ArrowDownUp, AlertTriangle, Loader2, Wallet, Check, ExternalLink } from "lucide-react";
 
 /* ---------------------------------------------------------------------------
@@ -33,6 +34,8 @@ const CFG = {
 };
 
 const NATIVE = { symbol: "BDAG", name: "BlockDAG", decimals: 18, address: null, native: true };
+const REEF_TOKEN = "0xb7a1e198767bf0fd4c1c3805b9757369e1c3f416";
+const GAS_KEEP = parseUnits("0.002", 18); // "Balance" leaves this much BDAG for the network fee
 const DEADLINE_SECS = 1200;
 const WARN_IMPACT = 3;
 const HIGH_IMPACT = 10;
@@ -389,7 +392,11 @@ export default function LiveSwap({ wallet }) {
         const fKey = sf ? tokenKey(sf) : "native";
         if (sf) setFromKey(fKey);
         if (st && tokenKey(st) !== fKey) setToKey(tokenKey(st));
-        else if (!toKey && list.length > 1) setToKey(tokenKey(list.find((t) => tokenKey(t) !== fKey) || list[1]));
+        else if (!toKey && list.length > 1) {
+          // Start on REEF, the deepest pool, not on whichever token comes first in the alphabet.
+          const first = list.find((t) => lc(t.address) === REEF_TOKEN && tokenKey(t) !== fKey);
+          setToKey(tokenKey(first || list.find((t) => tokenKey(t) !== fKey) || list[1]));
+        }
         if (sh.present) {
           const bad = (sh.from && !sf) || (sh.to && !st);
           setShareNote(
@@ -678,7 +685,6 @@ export default function LiveSwap({ wallet }) {
   const mainDisabled = !!address && !isWrongChain && (busy || !!blocker);
   const danger = (impactLevel === "high" || checkSerious) && !blocker;
 
-  const selectStyle = { fontFamily: "'Space Mono', monospace", fontWeight: 700, fontSize: 14, background: "var(--n-raised)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 10%, transparent)", borderRadius: 999, padding: "7px 14px", color: "var(--n-cyan)", cursor: "pointer", maxWidth: 140 };
   const boxStyle = { border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 12, background: "var(--n-surface0)", padding: "12px 14px" };
 
   return (
@@ -704,8 +710,8 @@ export default function LiveSwap({ wallet }) {
           <span style={{ fontSize: 13, color: "var(--n-muted)" }}>You pay</span>
           {balance !== null && (
             <button
-              onClick={() => setAmount(formatUnits(balance, fromToken.decimals))}
-              title="Use full balance"
+              onClick={() => setAmount(formatUnits(fromToken.native ? (balance > GAS_KEEP ? balance - GAS_KEEP : 0n) : balance, fromToken.decimals))}
+              title={fromToken.native ? "Use your balance, keeping a little for the network fee" : "Use full balance"}
               style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "'Space Mono', monospace", fontSize: 11, color: "var(--n-faint)" }}
             >
               Balance: {fmtUnits(balance, fromToken.decimals)}
@@ -728,11 +734,8 @@ export default function LiveSwap({ wallet }) {
             placeholder="0.00"
             style={{ flex: 1, fontFamily: "'Space Mono', monospace", fontSize: 19, background: "transparent", border: "none", color: "var(--n-ink)", minWidth: 0, outline: "none" }}
           />
-          <select data-testid="token-in" value={fromKey} onChange={(e) => { setFromKey(e.target.value); setStage("idle"); }} style={selectStyle} aria-label="Token to pay">
-            {tokens.map((t) => (
-              <option key={tokenKey(t)} value={tokenKey(t)}>{t.symbol}</option>
-            ))}
-          </select>
+          <TokenPicker testid="token-in" label="Token to pay" tokens={tokens} value={fromToken} loading={tokens.length < 2 && !loadErr}
+            onPick={(t) => { if (toKey === tokenKey(t)) setToKey(fromKey); setFromKey(tokenKey(t)); setStage("idle"); }} />
         </div>
       </div>
 
@@ -751,12 +754,8 @@ export default function LiveSwap({ wallet }) {
           <span data-testid="amount-out" style={{ flex: 1, fontFamily: "'Space Mono', monospace", fontSize: 19, color: quote ? "var(--n-ink)" : "var(--n-faint)", overflow: "hidden", textOverflow: "ellipsis" }}>
             {quoting ? "…" : quote && toToken ? fmtUnits(quote.best.net, toToken.decimals) : "—"}
           </span>
-          <select data-testid="token-out" value={toKey || ""} onChange={(e) => { setToKey(e.target.value); setStage("idle"); }} style={selectStyle} aria-label="Token to receive">
-            {!toKey && <option value="">Select</option>}
-            {tokens.map((t) => (
-              <option key={tokenKey(t)} value={tokenKey(t)}>{t.symbol}</option>
-            ))}
-          </select>
+          <TokenPicker testid="token-out" label="Token to receive" tokens={tokens} value={toToken} loading={tokens.length < 2 && !loadErr}
+            onPick={(t) => { if (fromKey === tokenKey(t) && toKey) setFromKey(toKey); setToKey(tokenKey(t)); setStage("idle"); }} />
         </div>
       </div>
 
@@ -986,7 +985,7 @@ function TokenFacts({ fromToken, toToken, card, h, note }) {
         );
       })}
       {state.status === "ok" && (
-        <p style={note}>FDV is total supply × the token's price in its Reef BDAG pool{list.some((t) => { const p = state.byToken[lc(t.address)]; return p && Number(p.fdvBDAG) > Number(p.liquidityBDAG) * 100; }) ? "; \"thin\" means FDV is over 100× the pool's liquidity, so treat it as a rough guide" : ""}. Data from <a href="https://reefdex.fyi/developers/" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>Reef's public API</a>, quoted in BDAG.</p>
+        <p style={note}>FDV is the supply after burns × the token's price in its Reef BDAG pool{list.some((t) => { const p = state.byToken[lc(t.address)]; return p && Number(p.fdvBDAG) > Number(p.liquidityBDAG) * 100; }) ? "; \"thin\" means FDV is over 100× the pool's liquidity, so treat it as a rough guide" : ""}. Data from <a href="https://reefdex.fyi/developers/" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>Reef's public API</a>, quoted in BDAG.</p>
       )}
     </div>
   );
