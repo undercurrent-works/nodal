@@ -3,6 +3,7 @@ import { FALLBACK_RPCS, loadRpcRegistry } from "./rpcRegistry.js";
 import LiveSwap, { loadLiveTokens, loadFeeBps, fmtFeeBps } from "./LiveSwap.jsx";
 import Ticker, { tickerCss } from "./Ticker.jsx";
 import Markets, { marketsCss } from "./Markets.jsx";
+import { pickerCss } from "./TokenPicker.jsx";
 import {
   ArrowDownUp,
   Check,
@@ -14,8 +15,6 @@ import {
   Globe2,
   ChevronDown,
   ArrowRight,
-  AlertTriangle,
-  Lock,
   Loader2,
   Wallet,
   Copy,
@@ -28,16 +27,15 @@ import {
 } from "lucide-react";
 
 /* ---------------- App views (hash routed, like reefdex.fyi) ----------------
- * One page, five views: #swap (default), #markets, #bridge, #sources, #about. Every view stays in the page
+ * One page, five views: #home, #swap, #markets, #sources, #about. Every view stays in the page
  * (hidden when not active) so search engines and the FAQ anchors still find all of it.
  * Old anchors keep working: #app → swap, #how → sources, #faq → about. */
-const VIEWS = ["home", "swap", "markets", "bridge", "sources", "about"];
-const VIEW_ALIAS = { terminal: "markets", app: "swap", how: "sources", faq: "about", risks: "about", more: "about" };
+const VIEWS = ["home", "swap", "markets", "sources", "about"];
+const VIEW_ALIAS = { terminal: "markets", bridge: "sources", app: "swap", how: "sources", faq: "about", risks: "about", more: "about" };
 const TABS = [
   { id: "home", label: "Home", icon: HomeIcon },
   { id: "swap", label: "Swap", icon: ArrowDownUp },
   { id: "markets", label: "Markets", icon: CandlestickChart },
-  { id: "bridge", label: "Bridge", icon: Globe2 },
   { id: "sources", label: "Sources", icon: Network },
   { id: "about", label: "About", icon: Info },
 ];
@@ -391,27 +389,8 @@ function TosGateModal() {
 
 /* ---------------- Token universe ---------------- */
 
-const NATIVE_TOKENS = [
-  { symbol: "BDAG", name: "BlockDAG", price: 0.012, native: true },
-  { symbol: "BDUSD", name: "BlockDAG Dollar", price: 1.0, native: true },
-];
-
-// Top-10 assets by market cap, represented as bridged/wrapped tokens on chain 1404.
-// Prices are illustrative placeholders for the demo, not live market data.
-const BRIDGED_TOKENS = [
-  { symbol: "WBTC", name: "Wrapped Bitcoin", price: 78000, native: false, homeChain: "Bitcoin" },
-  { symbol: "WETH", name: "Wrapped Ether", price: 3800, native: false, homeChain: "Ethereum" },
-  { symbol: "USDT", name: "Tether USD", price: 1.0, native: false, homeChain: "Ethereum" },
-  { symbol: "USDC", name: "USD Coin", price: 1.0, native: false, homeChain: "Ethereum" },
-  { symbol: "WBNB", name: "Wrapped BNB", price: 620, native: false, homeChain: "BNB Chain" },
-  { symbol: "WSOL", name: "Wrapped SOL", price: 145, native: false, homeChain: "Solana" },
-  { symbol: "WXRP", name: "Wrapped XRP", price: 0.55, native: false, homeChain: "XRP Ledger" },
-  { symbol: "WADA", name: "Wrapped Cardano", price: 0.38, native: false, homeChain: "Cardano" },
-  { symbol: "AVAX", name: "Avalanche", price: 18, native: false, homeChain: "Avalanche" },
-  { symbol: "LINK", name: "Chainlink", price: 13, native: false, homeChain: "Ethereum" },
-];
-
-const TOKENS = [...NATIVE_TOKENS, ...BRIDGED_TOKENS];
+// Networks people ask for most. There is no BlockDAG bridge yet, so nothing here can be moved today.
+const PLANNED_NETWORKS = ["Bitcoin", "Ethereum", "BNB Chain", "Solana", "XRP Ledger", "Cardano", "Avalanche"];
 
 // Nodal's own routing fee is read live from NodalRouter (loadFeeBps), never hard-coded: the multisig
 // can change it (hard-capped at 1% in the contract). It's 0% while Reef is the only source.
@@ -451,17 +430,11 @@ const FAQS = [
   { q: "Does Nodal ever hold my funds?", a: "Not between trades. When you swap, your tokens pass through the NodalRouter contract to the chosen DEX and the proceeds come straight back to your wallet, all inside one transaction. If anything fails, including the price moving past your slippage limit, the whole transaction reverts and nothing moves. For tokens (not BDAG) you first approve NodalRouter for exactly the amount you're swapping, never an unlimited allowance." },
   { q: "What does Nodal charge?", a: "Nothing at the moment. While Reef is the only liquidity source, Nodal's routing fee is 0%, so swapping through Nodal costs the same as swapping on Reef directly (you pay only Reef's 0.30% pool fee). Once a second DEX is live and there are real prices to compare, a small fee may be switched on. It's set in the contract, can never go above 1%, needs 2 of 3 multisig keys to change, and is always shown as its own line before you confirm." },
   { q: "Which liquidity sources are live right now?", a: "One: Reef, an AMM DEX on chain 1404. Reef is built by the same team as Nodal — we say so up front because Nodal's job is to route you to the best price, and with a single source there is nothing to compare yet. More sources are added, with one on-chain transaction each, as other DEXs launch real liquidity." },
-  { q: "Can I bridge assets in from other chains?", a: "There's no official BlockDAG bridge live yet. The Bridge tab models the lock-and-mint flow you'd expect once one launches — it's a preview of the UI, not a working transfer. Don't send funds expecting them to arrive until a real bridge contract exists and has been audited." },
+  { q: "Can I bridge assets in from other chains?", a: "Not yet. There is no official BlockDAG bridge, so nothing can be moved here from another network today. Don't send funds to anyone offering one. We'll announce it here once a real bridge exists and has been audited." },
   { q: "Has this been audited?", a: (<>Not by an independent auditor yet. On 2 October 2026 NodalRouter and its Reef adapter had an AI-assisted security review: read line by line, run through Slither, tested with attacks, and matched to their published source on chain. It found no critical, high or medium issues in Nodal. <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>Read the review</a>. The Slither results and 20 fuzz and invariant tests (100,000+ random trades) are published with the code: <a href="https://github.com/undercurrent-works/nodal/tree/main/security" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>security report on GitHub</a>. That review isn't an audit and can't rule out bugs, so treat Nodal as beta software until an independent audit is done.</>) },
   { q: "I found a bug or security issue. Where do I report it?", a: "Anything that could put funds at risk: email security@nodaldex.fyi privately, not in a public issue or chat, so it can be fixed (or the router paused) first. Everything else, like wrong numbers or confusing wording, can go to the team or into an issue on the project's GitHub." },
 ];
 
-function formatAmount(n) {
-  if (!isFinite(n)) return "0.00";
-  if (n >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
-  if (n >= 1) return n.toFixed(4);
-  return n.toFixed(6);
-}
 
 function GraphMark({ size = 20, spinning = false }) {
   return (
@@ -510,9 +483,6 @@ export default function NodalLanding() {
           </div>
           <div className="n-view" hidden={view !== "markets"}>
             <Markets active={view === "markets"} />
-          </div>
-          <div className="n-view" hidden={view !== "bridge"}>
-            <BridgeView />
           </div>
           <div className="n-view" hidden={view !== "sources"}>
             <Sources />
@@ -706,7 +676,7 @@ function AppHeader({ view }) {
 function BottomNav({ view }) {
   return (
     <nav className="nodal-scope n-bottomnav" aria-label="Sections">
-      {TABS.filter((t) => t.id !== "sources").map((t) => (
+      {TABS.map((t) => (
         <a key={t.id} href={"#" + t.id} className={view === t.id ? "on" : ""} aria-current={view === t.id ? "page" : undefined}>
           <t.icon size={20} strokeWidth={1.8} />
           <span>{t.label}</span>
@@ -764,18 +734,6 @@ function SwapView() {
   );
 }
 
-function BridgeView() {
-  return (
-    <Section id="bridge-view" style={{ paddingTop: 20 }}>
-      <div className="n-sechead">
-        <h2>Bridge</h2>
-        <p>Bring the top assets in crypto onto chain 1404. No BlockDAG bridge exists yet, so this is a preview of how it will work.</p>
-      </div>
-      <BridgeTool />
-    </Section>
-  );
-}
-
 function GlobalStyle() {
   return (
     <style>{`
@@ -785,6 +743,7 @@ function GlobalStyle() {
       .n-o{position:relative;display:inline-block}
       ${tickerCss}
       ${marketsCss}
+      ${pickerCss}
       .n-o::after{content:"";position:absolute;left:50%;top:58%;width:.3em;height:.3em;margin:-.15em 0 0 -.15em;border-radius:50%;background:var(--n-cyan)}
       html, body { scroll-behavior: smooth; background: var(--n-bg); margin: 0; padding: 0; min-height: 100%; }
       body { overflow-x: hidden; }
@@ -805,7 +764,7 @@ function GlobalStyle() {
       }
       /* App layout (Nov 2026): header with logo menu + tabs, one view at a time, bottom nav on phones. */
       .n-top{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--n-bg) 82%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid color-mix(in srgb,var(--n-white-ov) 6%,transparent)}
-      .n-topwrap{max-width:960px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:12px}
+      .n-topwrap{box-sizing:border-box;max-width:1080px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:12px}
       .n-theme{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:999px;border:1px solid var(--n-line-strong);background:transparent;color:var(--n-muted);cursor:pointer;padding:0}
       .n-theme:hover{color:var(--n-ink);border-color:var(--n-border2)}
       .n-brand{position:relative;flex:none}
@@ -863,7 +822,7 @@ function GlobalStyle() {
       .n-modalx{position:absolute;top:12px;right:12px;background:none;border:0;color:var(--n-muted);cursor:pointer;padding:4px}
       .n-modalbtns{display:grid;gap:8px;margin:0 0 12px}
       .n-modalbtns a{display:block;text-align:center;padding:12px;border-radius:10px;background:linear-gradient(90deg,var(--n-purple),var(--n-coral));color:var(--n-bg);font-weight:700;text-decoration:none}
-      @media (max-width:760px){
+      @media (max-width:860px){
         .n-topwrap{padding:10px 16px;gap:8px}
         .n-tabs,.n-beta,.n-disc{display:none !important}
         .n-bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--n-bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid color-mix(in srgb,var(--n-white-ov) 8%,transparent);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
@@ -879,6 +838,7 @@ function GlobalStyle() {
         .n-app .nodal-panel{padding:18px 16px 16px !important}
       }
       @media (max-width:360px){ .n-walletbtn svg{display:none} }
+      @media (max-width:340px){ .n-topwrap{padding-left:12px;padding-right:12px;gap:6px} .n-rpc{font-size:0 !important;gap:0 !important;padding:9px !important} }
       @keyframes nodal-spin { to { transform: rotate(360deg); } }
       @keyframes panel-rise {
         from { opacity: 0; transform: translateY(16px); }
@@ -897,7 +857,7 @@ function GlobalStyle() {
 
 function BetaBanner() {
   return (
-    <div id="risks" className="n-sec" style={{ position: "relative", maxWidth: 960, margin: "0 auto", padding: "20px 24px 4px", scrollMarginTop: 80 }}>
+    <div id="risks" className="n-sec" style={{ position: "relative", boxSizing: "border-box", maxWidth: 1080, margin: "0 auto", padding: "20px 24px 4px", scrollMarginTop: 80 }}>
       <div style={{ border: "1px solid color-mix(in srgb, var(--n-coral) 33%, transparent)", background: "color-mix(in srgb, var(--n-warmdeep) 40%, transparent)", borderRadius: 14, padding: "16px 18px" }}>
         <span style={{ display: "inline-block", fontFamily: "'Space Mono', monospace", fontSize: 11, letterSpacing: "0.08em", fontWeight: 700, color: "var(--n-coral)", border: "1px solid color-mix(in srgb, var(--n-coral) 33%, transparent)", borderRadius: 6, padding: "3px 8px", marginBottom: 10 }}>
           BETA
@@ -910,7 +870,7 @@ function BetaBanner() {
           <li>One live liquidity source today (Reef, built by the same team as Nodal). During the beta, each trade can move up to a set amount of BDAG, whether BDAG goes in, comes out or passes through the route. Some tokens have their own limit too. Both are shown in Route details before you swap.</li>
           <li>AI-assisted security review completed 2 Oct 2026 (<a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>read it</a>), but no independent audit yet.</li>
           <li>Admin controls (pause, fees, sources, caps) are held by a 2-of-3 hardware-wallet multisig, not a single key.</li>
-          <li>The Bridge tab previews a lock-and-mint flow — no official BlockDAG bridge exists yet.</li>
+          <li>There is no official BlockDAG bridge yet, so nothing can be moved here from other networks.</li>
         </ul>
       </div>
     </div>
@@ -919,7 +879,7 @@ function BetaBanner() {
 
 function Section({ id, children, style }) {
   return (
-    <section id={id} className="n-sec" style={{ maxWidth: 960, margin: "0 auto", padding: "20px 24px", scrollMarginTop: 80, ...style }}>
+    <section id={id} className="n-sec" style={{ boxSizing: "border-box", maxWidth: 1080, margin: "0 auto", padding: "20px 24px", scrollMarginTop: 80, ...style }}>
       {children}
     </section>
   );
@@ -1073,7 +1033,7 @@ function StatsBar() {
     { label: "Keys per admin action", value: "2 of 3" },
   ];
   return (
-    <div className="nodal-scope n-sec" style={{ maxWidth: 960, margin: "0 auto", padding: "4px 24px" }}>
+    <div className="nodal-scope n-sec" style={{ boxSizing: "border-box", maxWidth: 1080, margin: "0 auto", padding: "4px 24px" }}>
       <div style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 14, background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", padding: "16px 12px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, textAlign: "center" }}>
         {stats.map((s) => (
           <div key={s.label}>
@@ -1172,10 +1132,13 @@ function Sources() {
 
       <div style={{ marginTop: 28 }}>
         <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--n-dim2)", fontFamily: "'Space Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-          Bridgeable networks (planned)
+          Other networks (planned)
+        </p>
+        <p id="bridge" style={{ margin: "0 0 12px", fontSize: 14, color: "var(--n-muted)", maxWidth: 620 }}>
+          There is no BlockDAG bridge yet, so nothing can be moved here from another network today. Don't send funds to anyone offering one. When a real bridge is live and audited, Nodal plans to route these.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {[...new Set(BRIDGED_TOKENS.map((t) => t.homeChain))].map((chain) => (
+          {PLANNED_NETWORKS.map((chain) => (
             <span key={chain} style={{ fontSize: 13, color: "var(--n-muted)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 999, padding: "6px 12px", background: "var(--n-surface)" }}>
               {chain}
             </span>
@@ -1499,134 +1462,3 @@ function Footer() {
     </div>
   );
 }
-
-/* ---------------- Product: tabs, swap, bridge ---------------- */
-
-
-function BridgeTool() {
-  const { address, connect } = useWallet();
-  const [asset, setAsset] = useState("WETH");
-  const [amount, setAmount] = useState("1");
-  const [stage, setStage] = useState("idle"); // idle | locking | minting | done
-  const timeoutRef = useRef(null);
-
-  useEffect(() => () => { clearTimeout(timeoutRef.current); }, []);
-
-  const selected = BRIDGED_TOKENS.find((t) => t.symbol === asset);
-  const feeRate = 0.001;
-  const amt = parseFloat(amount) || 0;
-  const received = amt * (1 - feeRate);
-
-  const startBridge = () => {
-    if (!amt || amt <= 0) return;
-    setStage("locking");
-    timeoutRef.current = setTimeout(() => {
-      setStage("minting");
-      timeoutRef.current = setTimeout(() => setStage("done"), 1300);
-    }, 1300);
-  };
-
-  const reset = () => setStage("idle");
-  const busy = stage === "locking" || stage === "minting";
-
-  return (
-    <div className="nodal-scope nodal-panel" style={{ maxWidth: 480, background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 16, padding: "24px 24px 22px", boxShadow: "0 30px 60px -30px color-mix(in srgb, var(--n-black) 56%, transparent)" }}>
-      <div style={{ display: "flex", gap: 10, alignItems: "flex-start", border: "1px solid color-mix(in srgb, var(--n-coral) 33%, transparent)", background: "color-mix(in srgb, var(--n-coral) 7%, transparent)", borderRadius: 12, padding: "12px 14px", marginBottom: 20 }}>
-        <AlertTriangle size={16} color="var(--n-coral)" style={{ flexShrink: 0, marginTop: 2 }} />
-        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: "var(--n-warm)" }}>
-          No official BlockDAG bridge is live yet. This models the lock-and-mint flow for demonstration only — don't send real funds expecting them to arrive.
-        </p>
-      </div>
-
-      <div style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 12, background: "var(--n-surface0)", padding: "12px 14px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
-          <span style={{ fontSize: 13, color: "var(--n-muted)" }}>Bridging from {selected.homeChain}</span>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <input
-            type="number"
-            min="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            disabled={busy || stage === "done"}
-            placeholder="0.00"
-            style={{ flex: 1, fontFamily: "'Space Mono', monospace", fontSize: 19, background: "transparent", border: "none", color: "var(--n-ink)", minWidth: 0 }}
-          />
-          <select
-            value={asset}
-            onChange={(e) => setAsset(e.target.value)}
-            disabled={busy || stage === "done"}
-            style={{ fontFamily: "'Space Mono', monospace", fontWeight: 700, fontSize: 14, background: "var(--n-raised)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 10%, transparent)", borderRadius: 999, padding: "7px 14px", color: "var(--n-cyan)", cursor: "pointer" }}
-          >
-            {BRIDGED_TOKENS.map((t) => (
-              <option key={t.symbol} value={t.symbol}>{t.symbol}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "center", margin: "8px 0" }}>
-        <div style={{ background: "var(--n-raised)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 10%, transparent)", borderRadius: "50%", width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--n-cyan)" }}>
-          <ArrowDownUp size={16} strokeWidth={1.75} />
-        </div>
-      </div>
-
-      <div style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 12, background: "var(--n-surface0)", padding: "12px 14px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
-          <span style={{ fontSize: 13, color: "var(--n-muted)" }}>Receiving on chain 1404</span>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ flex: 1, fontFamily: "'Space Mono', monospace", fontSize: 19, color: "var(--n-ink)" }}>
-            {formatAmount(received)}
-          </span>
-          <span style={{ fontFamily: "'Space Mono', monospace", fontWeight: 700, fontSize: 14, background: "var(--n-raised)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 10%, transparent)", borderRadius: 999, padding: "7px 14px", color: "var(--n-cyan)" }}>
-            {asset}
-          </span>
-        </div>
-      </div>
-
-      <p style={{ margin: "10px 2px 0", fontSize: 12, color: "var(--n-dim2)" }}>Bridge fee {(feeRate * 100).toFixed(2)}% · destination BlockDAG, chain 1404</p>
-
-      {stage !== "done" ? (
-        <button
-          onClick={address ? startBridge : connect}
-          disabled={busy || (!!address && (!amt || amt <= 0))}
-          style={{
-            width: "100%",
-            marginTop: 20,
-            padding: "13px 18px",
-            borderRadius: 10,
-            border: "none",
-            background: address && (!amt || amt <= 0) ? "var(--n-line-strong)" : "linear-gradient(90deg, var(--n-purple), var(--n-coral))",
-            color: address && (!amt || amt <= 0) ? "var(--n-dim2)" : "var(--n-bg)",
-            fontFamily: "'Instrument Sans', sans-serif",
-            fontWeight: 700,
-            fontSize: 16,
-            cursor: busy ? "default" : "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 10,
-            opacity: busy ? 0.85 : 1,
-          }}
-        >
-          {stage === "locking" && (<><Loader2 size={18} style={{ animation: "nodal-spin 1s linear infinite" }} /> Locking {asset} on {selected.homeChain}</>)}
-          {stage === "minting" && (<><Loader2 size={18} style={{ animation: "nodal-spin 1s linear infinite" }} /> Minting wrapped {asset} on BlockDAG</>)}
-          {stage === "idle" && address && (<><Lock size={16} /> Bridge assets</>)}
-          {stage === "idle" && !address && (<><Wallet size={15} /> Connect wallet to bridge</>)}
-        </button>
-      ) : (
-        <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ width: "100%", padding: "12px 18px", borderRadius: 10, border: "none", background: "var(--n-green)", color: "var(--n-ink)", fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-            <Check size={17} /> Bridged — funds available on BlockDAG
-          </div>
-          <button onClick={reset} style={{ width: "100%", padding: "10px 18px", borderRadius: 10, border: "1px solid color-mix(in srgb, var(--n-white-ov) 10%, transparent)", background: "transparent", color: "var(--n-muted)", fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>
-            Bridge more
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-

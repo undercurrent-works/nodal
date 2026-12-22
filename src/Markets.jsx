@@ -3,6 +3,7 @@
 // dollar values). Nodal routes through Reef today, so these are the markets Nodal can trade. "Swap" fills Nodal's
 // swap form with BDAG -> that token; "Chart" opens the token's page on reefdex.fyi (candles and recent trades).
 import { useEffect, useMemo, useState } from "react";
+import { sameName } from "./TokenPicker.jsx";
 import { fmtTickPrice } from "./Ticker.jsx";
 
 const DATA = "https://data.reefdex.fyi";
@@ -90,6 +91,7 @@ export default function Markets({ active }) {
     // The swap view mounts with the page, so the form is listening already.
     window.dispatchEvent(new CustomEvent("nodal-pick", { detail: { from: "BDAG", to: p.token } }));
   };
+  const twins = useMemo(() => (rows || []).map((p) => ({ address: p.token, symbol: p.symbol })), [rows]);
   const winLabel = WINS.find((w) => w[0] === win)[1];
 
   return (
@@ -134,7 +136,7 @@ export default function Markets({ active }) {
                       {logos[p.token]
                         ? <img src={`${LOGO_API}/logo/1404/${p.token}?v=${encodeURIComponent(logos[p.token])}`} alt="" loading="lazy" />
                         : <span className="n-mk-dot" style={{ background: `radial-gradient(circle at 50% 22%,hsl(${h} 85% 85%),hsl(${h} 62% 48%) 62%,hsl(${h} 70% 16%))` }}>{(p.symbol || "?").slice(0, 1)}</span>}
-                      <a href={`https://reefdex.fyi/token/?a=${p.token}`} target="_blank" rel="noopener" title={`${p.symbol} chart and trades on Reef`}><b>{p.symbol}</b>{p.warning && <span className="n-mk-warn" title={`${p.warning.text}${p.warning.at ? " on " + new Date(p.warning.at * 1000).toUTCString().slice(5, 22) + " UTC" : ""}. Treat any price move here with care.`}>⚠ {p.warning.kind === "drained" ? "Drained" : "Crashed"}</span>}<small>{p.name || ""}</small></a>
+                      <a href={`https://reefdex.fyi/token/?a=${p.token}`} target="_blank" rel="noopener" title={`${p.symbol} chart and trades on Reef`}><b>{p.symbol}</b>{p.warning && <span className="n-mk-warn" title={`${p.warning.text}${p.warning.at ? " on " + new Date(p.warning.at * 1000).toUTCString().slice(5, 22) + " UTC" : ""}. Treat any price move here with care.`}>⚠ {p.warning.kind === "drained" ? "Drained" : "Crashed"}</span>}<small>{p.name || ""}{sameName({ address: p.token, symbol: p.symbol }, twins) && <em title="Another token here has the same name. Check the address.">{p.token.slice(0, 6)}…{p.token.slice(-4)}</em>}</small></a>
                     </div>
                   </td>
                   <td className="n-mk-sm n-mk-dim">{age(p.created)}</td>
@@ -163,7 +165,7 @@ export default function Markets({ active }) {
 }
 
 export const marketsCss = `
-.n-mk{max-width:960px;margin:20px auto 0;padding:0 24px;position:relative;z-index:1}
+.n-mk{box-sizing:border-box;max-width:1080px;margin:20px auto 0;padding:0 24px;position:relative;z-index:1}
 .n-mk-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
 .n-mk-head h1{font:800 clamp(26px,5vw,36px)/1.1 'Bricolage Grotesque','Instrument Sans',sans-serif;margin:0 0 6px;color:var(--n-ink)}
 .n-mk-head p{margin:0;color:var(--n-muted);font-size:14px;max-width:560px;line-height:1.5}
@@ -190,6 +192,8 @@ export const marketsCss = `
 .n-mk-tok a:hover b{color:var(--n-cyan)}
 .n-mk-tok b{display:block;font-weight:700}
 .n-mk-tok small{display:block;font-size:11.5px;color:var(--n-dim2);max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.n-mk-tok small em{font-style:normal;margin-left:5px;color:var(--n-amber)}
+:root[data-theme="light"] .n-mk-tok small em{color:#8a5a12}
 .n-mk-mono{font-family:'Space Mono',monospace;font-size:12.5px}
 .n-mk-mono sub{font-size:.75em}
 .n-mk-dim{color:var(--n-dim2)}
@@ -218,6 +222,8 @@ export const marketsCss = `
   .n-mk-tok{gap:7px}
   .n-mk-tok img,.n-mk-dot{width:22px;height:22px}
   .n-mk-tok small{display:none}
+  .n-mk-tok small:has(em){display:block;font-size:0}
+  .n-mk-tok small em{margin:0;font-size:11px}
   .n-mk-mono{font-size:11.5px}
   .n-mk-act a{padding:5px 8px;font-size:12px}
   .n-mk-chart{display:none !important}
