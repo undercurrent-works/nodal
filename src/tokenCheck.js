@@ -11,11 +11,51 @@ const KITCHEN_FACTORIES = [
   { addr: "0xF30f5E4f46AcAE803815B82CfEC5CD8Fc77eF394", name: "The Kitchen v2" },
   { addr: "0x0E331686ee029EfafFC3a5cFda0ee3c7006F8A98", name: "The Kitchen v1" },
 ];
-const ERC20_STANDARD_FNS = new Set(["approve", "transfer", "transferFrom", "increaseAllowance", "decreaseAllowance", "permit", "burn", "burnFrom", "delegate", "delegateBySig"]);
-const RISKY_FNS = /^(mint|_?mint|pause|unpause|blacklist|addToBlacklist|setBlacklist|block|setBot|setBots|setFee|setFees|setTax|setTaxes|updateFees|setMaxTx|setMaxWallet|setMaxTransaction|enableTrading|setTrading|excludeFrom|setExcluded|setRouter|setPair|upgradeTo|upgradeToAndCall|setImplementation|rescue|withdraw|setOwner|transferOwnership)/i;
+// Standard ERC-20 functions any holder can call on their own tokens, matched by full signature. A function that
+// reuses a standard name with other inputs (say burn(address,uint256), which could burn anyone's tokens) counts as
+// an admin power instead of being waved through by its name.
+const STD_SIGS = new Set(["approve(address,uint256)", "transfer(address,uint256)", "transferFrom(address,address,uint256)",
+  "increaseAllowance(address,uint256)", "decreaseAllowance(address,uint256)", "permit(address,address,uint256,uint256,uint8,bytes32,bytes32)",
+  "burn(uint256)", "burnFrom(address,uint256)", "delegate(address)", "delegateBySig(address,uint256,uint256,uint8,bytes32,bytes32)"]);
+const STD_NAMES = new Set([...STD_SIGS].map((s) => s.slice(0, s.indexOf("("))));
+// Ownership plumbing (OpenZeppelin Ownable): moving or giving up ownership isn't a power over holders by itself.
+const OWNERSHIP_SIGS = new Set(["transferOwnership(address)", "renounceOwnership()"]);
+// Tokens whose extra functions were read by hand (Reef's own launches), with what was found.
+const REVIEWED = { "0xd95c548b144682f4ef49728944505d8506861b1b": "COOKED: setPool and openPool can only be called by its launch curve, once each (checked by hand)" };
+// Names that usually let someone change the rules. Broad on purpose: any setter, role, upgrade or freeze-type function.
+const RISKY = /^_?(mint|pause|unpause|freeze|unfreeze|blacklist|blocklist|block|unblock|ban|bot|set|update|change|enable|disable|add|remove|exclude|include|grant|revoke|upgrade|diamondCut|rescue|withdraw|clawback|seize|confiscate|wipe|destroy|recover|sweep|transfer|airdrop|openTrading|lock|unlock|burn)/i;
+// Signs of control that a renounced owner() doesn't remove: access roles, a pending owner, upgrade or diamond controls.
+const ADMIN_CONTROL = /^(grantRole|revokeRole|getRoleAdmin|DEFAULT_ADMIN_ROLE|pendingOwner|acceptOwnership|upgradeTo|upgradeToAndCall|proxiableUUID|changeAdmin|setImplementation|diamondCut)$/;
+const fnSig = (x) => `${x.name}(${(x.inputs || []).map((i) => i.type).join(",")})`;
+// EIP-1967 implementation and beacon slots: a value in either means the token is an upgradeable proxy.
+const PROXY_SLOTS = ["0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc", "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50"];
+// abi: verified ABI; owner / pendingOwner: addresses read from the chain or null; proxy: true, false, or null (couldn't read);
+// token: the token's address, for the hand-reviewed list.
+// Returns [state, text] lines. Wording says only what was checked: a clean result is "none found", not "none exist".
+export function adminLines(abi, owner, pendingOwner, proxy, burnSet, token) {
+  const lines = [];
+  const fns = (abi || []).filter((x) => x.type === "function");
+  if (proxy === true) lines.push(["warn", "Upgradeable contract: whoever controls the upgrade can change its code"]);
+  else if (proxy === null) lines.push(["na", "Upgradeable or not: couldn't check"]);
+  if (!fns.length) { lines.push(["na", "Admin powers: the verified code lists no functions, so they couldn't be checked"]); return lines; }
+  const extra = fns.filter((x) => x.stateMutability !== "view" && x.stateMutability !== "pure" && !STD_SIGS.has(fnSig(x)) && !OWNERSHIP_SIGS.has(fnSig(x)));
+  const risky = [...new Set(extra.filter((x) => (STD_NAMES.has(x.name) || RISKY.test(x.name)) && !/^renounce/i.test(x.name)).map((x) => x.name))];
+  const control = [...new Set(fns.filter((x) => ADMIN_CONTROL.test(x.name)).map((x) => x.name))];
+  const isBurn = (a) => !!a && burnSet.has(a.toLowerCase());
+  const renounced = isBurn(owner) && !(pendingOwner && !isBurn(pendingOwner));
+  const list = (a, n) => a.slice(0, n).join(", ") + (a.length > n ? "…" : "");
+  const reviewed = token && REVIEWED[String(token).toLowerCase()];
+  if (reviewed && !control.length && proxy === false) lines.push(["ok", reviewed]);
+  else if (!risky.length) lines.push(["ok", extra.length ? "No mint, pause, blocklist, fee or other admin functions found" : "Plain token: only standard ERC-20 functions found"]);
+  else if (renounced && !control.length) lines.push(["ok", `Owner renounced: owner-only functions (${list(risky, 3)}) can't be used. Functions anyone can call aren't covered by this check`]);
+  else if (control.length) lines.push(["warn", `Admin roles or upgrade controls (${list(control, 3)}): someone may still change the rules${renounced ? ", even with owner renounced" : ""}`]);
+  else lines.push(["warn", `${owner ? "Owner can call" : "Admin functions, check who can call them"}: ${list(risky, 4)}`]);
+  return lines;
+}
 const BURN_ADDRS = new Set(["0x0000000000000000000000000000000000000000", "0x000000000000000000000000000000000000dead"]);
 const TAX_GETTERS = ["taxFee", "_taxFee", "buyTax", "sellTax", "_buyTax", "_sellTax", "buyFee", "sellFee", "transferTax",
-  "transferFee", "totalFees", "buyTotalFees", "sellTotalFees", "_liquidityFee", "liquidityFee", "marketingFee", "taxRate", "feePercent"];
+  "transferFee", "totalFees", "buyTotalFees", "sellTotalFees", "_liquidityFee", "liquidityFee", "marketingFee", "taxRate", "feePercent",
+  "buyFeeBps", "sellFeeBps", "feeBps", "taxBps", "buyTaxBps", "sellTaxBps", "transferFeeBps", "transferTaxBps"];
 // Reef's own token and its launches, checked by hand (same list as Reef).
 const TAX_IFACE = new Interface(TAX_GETTERS.map((n) => `function ${n}() view returns (uint256)`));
 const NO_TAX = new Set(["0xb7a1e198767bf0fd4c1c3805b9757369e1c3f416", "0x17aee3eeda0d12e3a6a9a6078d028b88f9c91752", "0xd95c548b144682f4ef49728944505d8506861b1b"]);
@@ -54,24 +94,31 @@ export async function nodesAgree(pair, urls) {
   return { agree: Math.max(...Object.values(counts)), of: got.length };
 }
 
-async function taxCheck(ro, a) {
+// null = no fee setting found. Throws when a node didn't answer: that's "couldn't check", never "no tax".
+export async function taxCheck(ro, a) {
   if (NO_TAX.has(a)) return null;
+  let failed = 0;
   const hits = await Promise.all(
     TAX_GETTERS.map(async (n) => {
       try {
         const r = await ro.call({ to: a, data: TAX_IFACE.encodeFunctionData(n) });
         if (!r || r === "0x" || r.length !== 66) return null;
         const v = BigInt(r);
-        return v > 0n && v < 10n ** 6n ? { name: n, value: v } : null; // fee settings are small numbers
-      } catch {
+        // Fee settings are usually small numbers. A large one may be a tax on another scale, so it's reported, not dropped.
+        return v > 0n ? { name: n, value: v, scaled: v >= 10n ** 6n } : null;
+      } catch (e) {
+        if (!(e && e.code === "CALL_EXCEPTION")) failed++; // CALL_EXCEPTION = the token has no such function
         return null;
       }
     })
   );
-  return hits.find(Boolean) || null;
+  const found = hits.filter(Boolean);
+  const hit = found.find((h) => !h.scaled) || found[0] || null;
+  if (!hit && failed) throw new Error("tax check incomplete");
+  return hit;
 }
 
-/** Returns { items: [[status, text]], partial } where status is ok | warn | bad | na. */
+/** Returns { items: [[status, text]], partial } where status is ok | warn | bad | na (couldn't check) | info. */
 // Pool data: Reef's full pairs list first (fast, cached, same fields), then the single-pool endpoint
 // (slow on a cold start). null = no BDAG pool on Reef; undefined = couldn't check.
 async function reefPool(al, loadPairs) {
@@ -110,7 +157,7 @@ export async function runTokenCheck({ token, ro, rpcUrls, factory, wbdag, loadPa
 
   // Code and admin powers
   const verified = sc === undefined ? null : !!(sc && sc.is_verified);
-  if (kitchen && !verified) {
+  if (kitchen) {
     items.push(["ok", `Made by ${kitchen.name}: standard verified token code`]);
     items.push(["ok", "No mint, pause, blocklist or fee functions"]);
   } else if (verified === null) {
@@ -119,27 +166,29 @@ export async function runTokenCheck({ token, ro, rpcUrls, factory, wbdag, loadPa
     items.push(["bad", "Source code not verified: nobody can check what it does"]);
   } else {
     const abi = sc.abi || [];
-    const writes = abi.filter((x) => x.type === "function" && x.stateMutability !== "view" && x.stateMutability !== "pure").map((x) => x.name);
-    const extra = writes.filter((n) => !ERC20_STANDARD_FNS.has(n));
-    const risky = [...new Set(extra.filter((n) => RISKY_FNS.test(n) && !/^renounce/i.test(n)))];
-    let owner = null;
-    if (abi.some((x) => x.name === "owner" && x.type === "function")) {
+    const has = (n) => abi.some((x) => x.name === n && x.type === "function");
+    const readAddr = async (data) => {
       try {
-        const r = await ro.call({ to: a, data: "0x8da5cb5b" });
-        if (r && r.length === 66) owner = "0x" + r.slice(26);
+        const r = await ro.call({ to: a, data });
+        return r && r.length === 66 ? "0x" + r.slice(26) : null;
       } catch {
-        /* no owner */
+        return null;
       }
+    };
+    const owner = has("owner") ? await readAddr("0x8da5cb5b") : null;
+    const pending = has("pendingOwner") ? await readAddr("0xe30c3978") : null;
+    let proxy = null;
+    try {
+      proxy = (await Promise.all(PROXY_SLOTS.map((sl) => ro.getStorage(a, sl)))).some((v) => BigInt(v) !== 0n);
+    } catch {
+      /* stays null: couldn't check */
     }
-    const renounced = owner && BURN_ADDRS.has(owner.toLowerCase());
-    items.push(["ok", "Source code verified"]);
-    if (!risky.length) items.push(["ok", extra.length ? "No mint, pause, blocklist or fee functions" : "Plain token: no admin functions"]);
-    else if (renounced) items.push(["ok", `Admin functions (${risky.slice(0, 3).join(", ")}${risky.length > 3 ? "…" : ""}), but ownership renounced`]);
-    else items.push(["warn", `Owner can call: ${risky.slice(0, 4).join(", ")}${risky.length > 4 ? "…" : ""}`]);
+    items.push(["ok", "Source code verified"], ...adminLines(abi, owner, pending, proxy, BURN_ADDRS, a));
   }
 
   // Transfer tax
   if (tax === undefined) items.push(["na", "Transfer tax: couldn't check"]);
+  else if (tax && tax.scaled) items.push(["warn", `Fee setting with an unusual value (${tax.name}): it may be a transfer tax, so test with a small amount`]);
   else if (tax) items.push(["bad", `Transfer tax setting found (${tax.name}): you may get less than quoted, and selling can fail`]);
   else items.push(["ok", "Transfer tax 0% (no fee settings found)"]);
 
@@ -166,7 +215,7 @@ export async function runTokenCheck({ token, ro, rpcUrls, factory, wbdag, loadPa
     else if (pctL > 0) items.push(["warn", `Only ${pctTxt}% of the LP locked or burned: the rest can be pulled`]);
     else items.push(["bad", "LP not locked: the liquidity can be removed at any time"]);
   } else if (pool === null) {
-    items.push(["na", "No BDAG pool on Reef, so no LP lock to check"]);
+    items.push(["info", "No BDAG pool on Reef, so no LP lock to check"]);
   } else {
     items.push(["na", "LP lock: couldn't check just now (full report has it)"]);
   }
@@ -203,4 +252,5 @@ export function tokenCheckFor(args) {
   return v;
 }
 
-export const worstOf = (items) => (items.some((x) => x[0] === "bad") ? "bad" : items.some((x) => x[0] === "warn") ? "warn" : "ok");
+// A check that couldn't run is never shown as a pass: the box turns amber.
+export const worstOf = (items) => (items.some((x) => x[0] === "bad") ? "bad" : items.some((x) => x[0] === "warn" || x[0] === "na") ? "warn" : "ok");
