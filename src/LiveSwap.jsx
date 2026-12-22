@@ -141,7 +141,7 @@ function friendlyError(e) {
   const m = (e && (e.shortMessage || e.reason || (e.info && e.info.error && e.info.error.message) || e.message)) || "Something went wrong.";
   if (/user (rejected|denied)|ACTION_REJECTED/i.test(m) || (e && e.code === "ACTION_REJECTED")) return "Request cancelled in your wallet.";
   if (/slippage/i.test(m)) return "Price moved beyond your slippage setting, so the trade was cancelled. Nothing was spent except gas. Try again or raise slippage.";
-  if (/exceeds per-tx cap/i.test(m)) return "This trade is above Nodal's beta limit for that token.";
+  if (/exceeds per-tx cap/i.test(m)) return "This trade is above Nodal's beta limit. The BDAG limit counts BDAG going in, coming out or passing through the route.";
   if (/insufficient funds/i.test(m)) return "Not enough BDAG to cover this trade plus gas.";
   if (/EnforcedPause|paused/i.test(m)) return "Nodal is paused right now. No trades can be made.";
   if (/INSUFFICIENT_LIQUIDITY|INSUFFICIENT_OUTPUT/i.test(m)) return "Not enough liquidity for that amount.";
@@ -431,7 +431,7 @@ export default function LiveSwap({ wallet }) {
     (async () => {
       try {
         const ro = await readProvider();
-        const cap = await new Contract(CFG.router, ROUTER_ABI, ro).maxAmountIn(fromToken.native ? ZeroAddress : fromToken.address);
+        const cap = await new Contract(CFG.router, ROUTER_ABI, ro).maxAmountIn(fromToken.native || lc(fromToken.address) === lc(CFG.wbdag) ? ZeroAddress : fromToken.address);
         if (alive) setCapNow(cap);
       } catch {
         /* shown as unknown */
@@ -483,8 +483,9 @@ export default function LiveSwap({ wallet }) {
           setQuoteErr(`No pool exists for ${fromToken.symbol} → ${toToken.symbol} yet.`);
           return;
         }
-        const capKey = fromToken.native ? ZeroAddress : fromToken.address;
-        const [res, cap, paused] = await Promise.all([router.quoteAll(amountIn, path), router.maxAmountIn(capKey), router.paused()]);
+        // Wrapped BDAG counts as BDAG for the beta limit (ReefGuard, 22 Dec 2026).
+        const capKey = fromToken.native || lc(fromToken.address) === lc(CFG.wbdag) ? ZeroAddress : fromToken.address;
+        const [res, cap, paused, bdagCap] = await Promise.all([router.quoteAll(amountIn, path), router.maxAmountIn(capKey), router.paused(), router.maxAmountIn(ZeroAddress)]);
         if (my !== quoteSeq.current) return;
         const [ids, grossOuts, fees, netOuts] = res;
         const all = [];
@@ -529,7 +530,9 @@ export default function LiveSwap({ wallet }) {
         }
         if (my !== quoteSeq.current) return;
         setStatus((s) => ({ ...s, paused }));
-        setQuote({ path, amountIn, best, all, impactPct, cap, quotedAt: Date.now(), tookMs: Date.now() - quoteStarted });
+        // BDAG paid out also counts against the BDAG limit.
+        const bdagOut = toToken.native || lc(toToken.address) === lc(CFG.wbdag) ? best.gross : 0n;
+        setQuote({ path, amountIn, best, all, impactPct, cap, bdagCap, bdagOut, quotedAt: Date.now(), tookMs: Date.now() - quoteStarted });
       } catch (e) {
         if (my === quoteSeq.current) setQuoteErr(friendlyError(e));
         resetReadProvider();
@@ -560,6 +563,7 @@ export default function LiveSwap({ wallet }) {
 
   const minNet = quote ? quote.best.net - (quote.best.net * BigInt(slipBp)) / 10000n : 0n;
   const overCap = quote && quote.cap > 0n && quote.amountIn > quote.cap;
+  const overBdagOut = quote && quote.bdagCap > 0n && quote.bdagOut > quote.bdagCap;
   const overBalance = quote && balance !== null && quote.amountIn > balance;
   const impact = quote ? quote.impactPct : null;
   const impactLevel = impact === null ? "unknown" : impact >= MAX_IMPACT ? "blocked" : impact >= HIGH_IMPACT ? "high" : impact >= WARN_IMPACT ? "warn" : "ok";
@@ -575,6 +579,7 @@ export default function LiveSwap({ wallet }) {
   else if (quoteErr) blocker = quoteErr;
   else if (quoting || !quote) blocker = "Getting quote…";
   else if (overCap) blocker = `Beta limit is ${fmtUnits(quote.cap, fromToken.decimals)} ${fromToken.symbol} per trade`;
+  else if (overBdagOut) blocker = `Beta limit is ${fmtUnits(quote.bdagCap, 18)} BDAG per trade, and this would pay out ${fmtUnits(quote.bdagOut, 18)} BDAG`;
   else if (address && !isWrongChain && overBalance) blocker = `Not enough ${fromToken.symbol}`;
   else if (impactLevel === "blocked") blocker = `Price impact too high (${impact.toFixed(1)}%). Try a smaller amount`;
 
