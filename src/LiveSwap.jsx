@@ -884,8 +884,8 @@ export default function LiveSwap({ wallet }) {
 const POOL_FEE_PCT = 0.3; // Reef: 0.30% per pool hop, already reflected in its quote
 
 /* ---------------- Pre-sign token check (display) ---------------- */
-const CHECK_ICON = { ok: "✓", warn: "!", bad: "✕", na: "–" };
-const CHECK_COLOR = { ok: "var(--n-cyan)", warn: "var(--n-amber)", bad: "var(--n-red)", na: "var(--n-muted)" };
+const CHECK_ICON = { ok: "✓", warn: "!", bad: "✕", na: "–", info: "i" };
+const CHECK_COLOR = { ok: "var(--n-cyan)", warn: "var(--n-amber)", bad: "var(--n-red)", na: "var(--n-muted)", info: "var(--n-muted)" };
 function TokenCheckBox({ check }) {
   const worst = check.state === "ok" ? worstOf(check.items) : null;
   const border = worst === "bad" ? "var(--n-red)" : worst === "warn" ? "var(--n-amber)" : "color-mix(in srgb, var(--n-white-ov) 10%, transparent)";
@@ -908,7 +908,7 @@ function TokenCheckBox({ check }) {
       {check.items.length > 0 && (
         <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {check.items.map(([st, txt], i) => (
-            <li key={i} style={{ display: "flex", gap: 7, padding: "2px 0", color: st === "na" ? "var(--n-muted)" : "var(--n-ink)" }}>
+            <li key={i} style={{ display: "flex", gap: 7, padding: "2px 0", color: st === "na" || st === "info" ? "var(--n-muted)" : "var(--n-ink)" }}>
               <i style={{ fontStyle: "normal", flex: "none", width: 14, textAlign: "center", fontWeight: 700, color: CHECK_COLOR[st] }}>{CHECK_ICON[st]}</i>
               <span>{txt}</span>
             </li>
