@@ -2,7 +2,7 @@
 // full signature. The chain, the explorer and Reef's API are mocked, so this runs offline.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { runTokenCheck, worstOf, taxCheck } from "../../src/tokenCheck.js";
+import { runTokenCheck, worstOf, taxCheck, isTaxed } from "../../src/tokenCheck.js";
 
 const T = "0x2222222222222222222222222222222222222222", OWNER = "0x1111111111111111111111111111111111111111";
 const DEAD = "0x000000000000000000000000000000000000dEaD";
@@ -51,4 +51,15 @@ test("a verified contract with an empty ABI isn't called a plain token", async (
 });
 test("a failed tax read throws instead of meaning 0%", async () => {
   await assert.rejects(taxCheck(chain({ down: true }), T)); assert.equal(await taxCheck(chain(), T), null);
+});
+test("a transfer tax is marked, an odd-scale value isn't blocked", async () => {
+  const { Interface } = await import("ethers");
+  const sel = (n) => new Interface([`function ${n}() view returns (uint256)`]).encodeFunctionData(n);
+  const T2 = "0x3333333333333333333333333333333333333333";
+  assert.ok(isTaxed(await taxCheck(chain({ tax: { [sel("sellTax")]: 5 } }), T2)));
+  assert.ok(!isTaxed(await taxCheck(chain({ tax: { [sel("feeBps")]: 10n ** 18n } }), T2)));
+  assert.ok(!isTaxed(null));
+  const r = await run(STD, chain({ tax: { [sel("buyTax")]: 10 } }));
+  assert.equal(r.taxed, true); assert.equal(worstOf(r.items), "bad"); assert.ok(has(r, "bad", /can't trade/));
+  assert.equal((await run(STD, chain())).taxed, false);
 });

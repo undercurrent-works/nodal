@@ -61,6 +61,17 @@ contract ReenteringRouter {
     }
 }
 
+/// @dev A token that keeps a cut of every transfer (mints and burns are free).
+contract TaxToken is MockERC20 {
+    uint256 public immutable taxBps;
+    constructor(uint256 taxBps_) MockERC20("Taxed", "TAX", 18) { taxBps = taxBps_; }
+    function _update(address from, address to, uint256 value) internal override {
+        uint256 cut = from == address(0) || to == address(0) ? 0 : (value * taxBps) / 10000;
+        super._update(from, to, value - cut);
+        if (cut > 0) super._update(from, address(0xdead), cut);
+    }
+}
+
 contract NodalRouterTest is Test {
     NodalRouter nodal;
     MockDexRouter dex;
@@ -240,6 +251,62 @@ contract NodalRouterTest is Test {
         nodal.swapExactTokensForTokens(SRC, amountIn, minOut, _path(address(tokA), address(tokB)), block.timestamp);
         vm.stopPrank();
         assertEq(tokA.balanceOf(user), amountIn, "nothing spent on a failed swap");
+    }
+
+    // ReefGuard RG-4 (22 Dec 2026): with a transfer-tax token as the output, the last transfer to the trader is taxed
+    // too. The minimum used to be checked before that transfer, so a trader could get less than it. These are the
+    // report's own numbers: 1,000 out of the pool, 10% tax, 15 bps fee, a minimum of 890, and 808.785 arriving.
+    function test_taxedOutput_belowMinimumReverts() public {
+        TaxToken tax = new TaxToken(1000);
+        nodal.setFeeBps(15);
+        dex.setRate(address(tokA), address(tax), 1e18);
+        dex.setRate(address(wbdag), address(tax), 1e18);
+        tax.mint(address(dex), 10_000e18);
+        tokA.mint(user, 1_000e18);
+        vm.deal(user, 1_000e18);
+        address[] memory path = new address[](2);
+        (path[0], path[1]) = (address(tokA), address(tax));
+        vm.startPrank(user);
+        tokA.approve(address(nodal), 1_000e18);
+        vm.expectRevert("slippage");
+        nodal.swapExactTokensForTokens(SRC, 1_000e18, 890e18, path, block.timestamp);
+        path[0] = address(wbdag);
+        vm.expectRevert("slippage");
+        nodal.swapExactBDAGForTokens{value: 1_000e18}(SRC, 890e18, path, block.timestamp);
+        assertEq(tax.balanceOf(user), 0);
+        path[0] = address(tokA);
+        uint256 got = nodal.swapExactTokensForTokens(SRC, 1_000e18, 808e18, path, block.timestamp);
+        vm.stopPrank();
+        assertEq(got, 808.785e18, "reports what arrived");
+        assertEq(tax.balanceOf(user), got);
+    }
+
+    // Whatever the tax, fee and minimum: a swap that succeeds always leaves the trader with at least their minimum,
+    // and the amount returned is exactly what reached their wallet.
+    function testFuzz_taxedOutput_minimumAlwaysHolds(uint96 amountIn, uint16 taxBps, uint16 bps, uint256 minOut) public {
+        amountIn = uint96(bound(amountIn, 1e6, 1e27));
+        taxBps = uint16(bound(taxBps, 0, 9000));
+        bps = uint16(bound(bps, 0, nodal.MAX_FEE_BPS()));
+        minOut = bound(minOut, 0, amountIn);
+        TaxToken tax = new TaxToken(taxBps);
+        nodal.setFeeBps(bps);
+        dex.setRate(address(tokA), address(tax), 1e18);
+        tax.mint(address(dex), amountIn);
+        tokA.mint(user, amountIn);
+        tax.mint(user, 5e18); // tokens the trader already had must not count
+        address[] memory path = new address[](2);
+        (path[0], path[1]) = (address(tokA), address(tax));
+        vm.startPrank(user);
+        tokA.approve(address(nodal), amountIn);
+        try nodal.swapExactTokensForTokens(SRC, amountIn, minOut, path, block.timestamp) returns (uint256 got) {
+            assertGe(tax.balanceOf(user) - 5e18, minOut, "minimum broken");
+            assertEq(tax.balanceOf(user) - 5e18, got, "misreported");
+        } catch Error(string memory why) {
+            assertEq(why, "slippage");
+            assertEq(tokA.balanceOf(user), amountIn, "input kept");
+        }
+        vm.stopPrank();
+        assertEq(tax.balanceOf(address(nodal)), 0);
     }
 
     function testFuzz_perTradeCap(uint96 cap, uint96 amountIn) public {
