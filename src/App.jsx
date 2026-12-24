@@ -586,6 +586,11 @@ function HomeView() {
 /* ---------------- App header, logo menu and phone bottom nav ---------------- */
 
 const MENU = [
+  { title: "Learn", links: [
+    { href: "#how", label: "How routing works" },
+    { href: "#risks", label: "Beta notes & risks" },
+    { href: "#faq", label: "FAQ" },
+  ] },
   { title: "Resources", links: [
     { href: "/overview.pdf", label: "Overview brief (PDF)", ext: true },
     { href: "https://undercurrent-works.pages.dev/security-review/", label: "Security review", ext: true },
@@ -599,11 +604,7 @@ const MENU = [
   { title: "Also on BlockDAG", links: [
     { href: "https://reefdex.fyi", label: "Reef DEX", ext: true },
     { href: "https://handshakeotc.fyi", label: "Handshake OTC", ext: true },
-  ] },
-  { title: "Learn", links: [
-    { href: "#how", label: "How routing works" },
-    { href: "#risks", label: "Beta notes & risks" },
-    { href: "#faq", label: "FAQ" },
+    { href: "https://cookedmeme.fyi", label: "The Kitchen", ext: true },
   ] },
 ];
 const SOCIALS = [
@@ -632,7 +633,7 @@ function AppHeader({ view }) {
         <div className="n-brand" ref={box}>
           <button type="button" className="n-brandbtn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="menu" aria-label="Nodal menu">
             <Logo size={26} />
-            <ChevronDown size={16} className="n-chev" />
+            <svg className="n-chev" viewBox="0 0 24 24" aria-hidden="true"><path d={menu ? "M6 6l12 12M18 6 6 18" : "M4 7h16M4 12h16M4 17h16"} /></svg>
           </button>
           {menu && (
             <div className="n-menu" role="menu">
@@ -768,9 +769,10 @@ function GlobalStyle() {
       .n-theme{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:999px;border:1px solid var(--n-line-strong);background:transparent;color:var(--n-muted);cursor:pointer;padding:0}
       .n-theme:hover{color:var(--n-ink);border-color:var(--n-border2)}
       .n-brand{position:relative;flex:none}
-      .n-brandbtn{display:flex;align-items:center;gap:4px;background:none;border:0;padding:4px 6px 4px 0;cursor:pointer;color:var(--n-ink)}
-      .n-chev{color:var(--n-muted);transition:transform .2s}
-      .n-brandbtn[aria-expanded="true"] .n-chev{transform:rotate(180deg)}
+      .n-brandbtn{display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px 6px 4px 0;cursor:pointer;color:var(--n-ink)}
+      /* The site menu: three lines in a small box, a cross while it's open (Dec 2026: the old arrow was easy to miss). */
+      .n-chev{flex:none;box-sizing:border-box;width:32px;height:32px;padding:6px;border:1px solid var(--n-line-strong);border-radius:10px;background:var(--n-raised);color:var(--n-ink);fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+      .n-brandbtn:hover .n-chev,.n-brandbtn[aria-expanded="true"] .n-chev{border-color:var(--n-cyan)}
       .n-menu{position:absolute;top:calc(100% + 10px);left:0;width:270px;max-height:calc(100vh - 90px);overflow:auto;background:var(--n-surface);border:1px solid var(--n-line-strong);border-radius:14px;padding:8px;box-shadow:0 24px 48px -16px rgba(0,0,0,.6);z-index:60}
       .n-mgrp{padding:6px 4px 8px;border-bottom:1px solid color-mix(in srgb,var(--n-white-ov) 6%,transparent)}
       .n-mgrp b{display:block;font:700 11px/1 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--n-dim2);padding:6px 8px 6px}
@@ -837,6 +839,7 @@ function GlobalStyle() {
         .n-menu{position:fixed;top:58px;left:12px;right:12px;width:auto}
         .n-app .nodal-panel{padding:18px 16px 16px !important}
       }
+      @media (max-width:430px){ .n-topwrap{gap:6px} .n-brandbtn{gap:6px;padding-right:0} .n-chev{width:30px;height:30px} .n-rpc{font-size:0 !important;gap:0 !important;padding:9px !important} }
       @media (max-width:360px){ .n-walletbtn svg{display:none} }
       @media (max-width:340px){ .n-topwrap{padding-left:12px;padding-right:12px;gap:6px} .n-rpc{font-size:0 !important;gap:0 !important;padding:9px !important} }
       @keyframes nodal-spin { to { transform: rotate(360deg); } }
