@@ -4,19 +4,14 @@
 export const RPC_REGISTRY_URL = "/api/rpcs";
 
 // Built-in list: used when the live list can't be loaded, and for the "add network" wallet prompt.
-// Last reviewed 20 Oct 2026. The community gateway goes first; the individual nodes are fallbacks.
+// Last reviewed 25 Dec 2026 (offline and lagging nodes taken out). The community gateway goes first; the individual nodes are fallbacks.
 export const FALLBACK_RPCS = [
   "https://rpc.community.bdag-us.org",
   "https://rpc.capedag.com",
-  "https://rms-bdag-rpc.de/api/rpc-live",
-  "https://rpc.dvdmining.com",
-  "https://rpc.cms-mining-pool.net",
   "https://rpc.england.bdag-us.org",
-  "https://rpc.dagcore.net",
   "https://rpc.escrowhubs.io",
   "https://rpc.brazil.bdag-us.org",
   "https://rpc.bdagexplorer.com",
-  "https://rpc.blockdag.engineering",
 ];
 
 let _pending = null;
