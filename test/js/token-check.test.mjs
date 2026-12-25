@@ -13,14 +13,18 @@ const fn = (sig, mut = "nonpayable") => {
 };
 const STD = ["transfer(address,uint256)", "approve(address,uint256)", "transferFrom(address,address,uint256)", "burn(uint256)"].map((s) => fn(s));
 const revert = () => Object.assign(new Error("revert"), { code: "CALL_EXCEPTION" });
-const chain = ({ owner, down = false, proxy = false, tax = {} } = {}) => ({
+const PLAIN = "0x63a9059cbb00", FORWARDS = "0x60806040f400", IMPL = "0x4444444444444444444444444444444444444444"; // its own transfer(); every call handed on
+const OLD_SLOT = "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3"; // OpenZeppelin's older proxies, e.g. Circle's EURC
+const chain = ({ owner, down = false, proxy = false, slot, code = PLAIN, impl, tax = {} } = {}) => ({
   async call({ data }) {
     if (down) throw Object.assign(new Error("timeout"), { code: "TIMEOUT" });
     if (data === "0x8da5cb5b" && owner) return pad(owner);
+    if (data === "0x5c60da1b" && impl) return pad(impl);
     if (tax[data] !== undefined) return pad(tax[data]);
     throw revert();
   },
-  async getStorage() { if (down) throw new Error("timeout"); return pad(proxy ? 1 : 0); },
+  async getCode() { if (down) throw new Error("timeout"); return code; },
+  async getStorage(a, at) { if (down) throw new Error("timeout"); return pad(proxy || at === slot ? 1 : 0); },
 });
 const run = (abi, ro, { explorerDown = false } = {}) => {
   globalThis.fetch = async (u) => String(u).includes("/smart-contracts/")
@@ -45,6 +49,14 @@ test("a renounced owner doesn't clear access roles or an upgradeable proxy", asy
   const abi = [...STD, fn("owner()", "view"), fn("mint(address,uint256)"), fn("grantRole(bytes32,address)")];
   assert.ok(has(await run(abi, chain({ owner: DEAD })), "warn", /roles/));
   assert.ok(has(await run(STD, chain({ proxy: true })), "warn", /Upgradeable/));
+});
+test("every kind of proxy is found, and hidden code is a red flag", async () => {
+  assert.ok(has(await run(STD, chain({ code: FORWARDS, slot: OLD_SLOT })), "warn", /Upgradeable/), "older slot");
+  assert.ok(has(await run(STD, chain({ code: FORWARDS, impl: IMPL })), "warn", /Upgradeable/), "looks its code up somewhere");
+  const fixed = await run(STD, chain({ code: "0x73" + IMPL.slice(2) + "f400", impl: IMPL }));
+  assert.ok(!has(fixed, "warn", /Upgradeable/) && !has(fixed, "bad", /hidden/), "the address is part of its own code, so it can't change");
+  const hidden = await run(STD, chain({ code: FORWARDS }));
+  assert.ok(has(hidden, "bad", /hidden code/)); assert.equal(worstOf(hidden.items), "bad");
 });
 test("a verified contract with an empty ABI isn't called a plain token", async () => {
   const r = await run([], chain()); assert.ok(!has(r, "ok", /Plain token/)); assert.equal(worstOf(r.items), "warn");
