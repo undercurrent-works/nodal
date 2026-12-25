@@ -506,7 +506,7 @@ export default function NodalLanding() {
 }
 
 /* ---------------- Home (Dec 2026): the front page, like Chord's and Handshake's ---------------- */
-const btnMain = { display: "inline-flex", alignItems: "center", gap: 8, padding: "13px 22px", borderRadius: 12, fontWeight: 600, fontSize: 15, textDecoration: "none", background: "var(--n-cyan)", color: "#06121a" };
+const btnMain = { display: "inline-flex", alignItems: "center", gap: 8, padding: "13px 22px", borderRadius: 12, fontWeight: 600, fontSize: 15, textDecoration: "none", background: "var(--n-cyan)", color: "var(--n-on-accent)" };
 const btnAlt = { ...btnMain, background: "var(--n-shell)", color: "var(--n-ink)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 14%, transparent)" };
 const homeCard = { border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 14, background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", padding: "20px 22px", textDecoration: "none", color: "inherit", display: "block" };
 const HOME_STEPS = [
@@ -545,7 +545,7 @@ function HomeView() {
         <div className="n-home3">
           {HOME_STEPS.map((s) => (
             <div key={s.n} style={homeCard}>
-              <div style={{ width: 30, height: 30, borderRadius: "50%", display: "grid", placeItems: "center", fontFamily: "'Space Mono', monospace", fontSize: 13, fontWeight: 700, color: "#06121a", background: "linear-gradient(135deg, var(--n-cyan), var(--n-purple))", marginBottom: 12 }}>{s.n}</div>
+              <div style={{ width: 30, height: 30, borderRadius: "50%", display: "grid", placeItems: "center", fontFamily: "'Space Mono', monospace", fontSize: 13, fontWeight: 700, color: "var(--n-on-accent)", background: "linear-gradient(135deg, var(--n-cyan), var(--n-purple))", marginBottom: 12 }}>{s.n}</div>
               <h3 style={{ margin: "0 0 6px", fontSize: 17, fontWeight: 700 }}>{s.title}</h3>
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--n-muted)" }}>{s.body}</p>
             </div>
@@ -592,7 +592,7 @@ const MENU = [
     { href: "#faq", label: "FAQ" },
   ] },
   { title: "Resources", links: [
-    { href: "/overview.pdf", label: "Overview brief (PDF)", ext: true },
+    { href: "/overview.pdf", label: "Overview (PDF)", ext: true },
     { href: "https://undercurrent-works.pages.dev/security-review/", label: "Security review", ext: true },
     { href: "https://github.com/undercurrent-works/nodal/tree/main/security", label: "Slither & fuzz test reports", ext: true },
     { href: "/rpcs", label: "Public RPC list" },
@@ -698,8 +698,8 @@ function WalletNotice() {
   }, [error]);
   if (!error) return null;
   const noWallet = error === "NO_WALLET";
-  const here = typeof window !== "undefined" ? window.location.host + window.location.pathname : "www.nodaldex.fyi/";
-  const url = typeof window !== "undefined" ? window.location.href : "https://www.nodaldex.fyi/";
+  const here = typeof window !== "undefined" ? window.location.host + window.location.pathname : "nodaldex.fyi/";
+  const url = typeof window !== "undefined" ? window.location.href : "https://nodaldex.fyi/";
   return (
     <div className="nodal-scope n-modal" role="dialog" aria-modal="true" aria-labelledby="n-wn-title" onClick={(e) => { if (e.target === e.currentTarget) clearError(); }}>
       <div className="n-modalbox">
@@ -738,7 +738,7 @@ function SwapView() {
 function GlobalStyle() {
   return (
     <style>{`
-      :root{--n-bg:#050f14;--n-surface0:#0a181d;--n-surface:#0e1f24;--n-raised:#12262c;--n-raised2:#163038;--n-purpledeep:#2a2118;--n-line-strong:#26414a;--n-border2:#34535c;--n-faint:#5f858d;--n-dim2:#7fa3ab;--n-muted:#8fb3ba;--n-soft:#c4dade;--n-warm:#d8c3a8;--n-ink:#e7f3f5;--n-white-ov:#FFFFFF;--n-black:#000000;--n-cyan:#c5966c;--n-coral:#c9733f;--n-purple:#e0a85f;--n-amber:#F2B84B;--n-red:#FF8A8A;--n-green-soft:#9FE8C9;--n-green:#1D8F76;--n-warmdeep:#2A1A18;--n-dot-ok:#3fbf83;--n-dot-warn:#F2B84B;--n-dot-bad:#ff6b6b;color-scheme:dark} :root[data-theme="light"]{--n-bg:#e6f4f6;--n-surface0:#f5fcfd;--n-surface:#f5fcfd;--n-raised:#eaf6f8;--n-raised2:#dcedf0;--n-purpledeep:#f3e7d3;--n-line-strong:#bcd3d8;--n-border2:#a4c0c6;--n-faint:#6a8a91;--n-dim2:#3f5e65;--n-muted:#33525a;--n-soft:#25434a;--n-warm:#7A4A3A;--n-ink:#0b1f24;--n-white-ov:#0b1f24;--n-black:#1A2236;--n-cyan:#8a5a22;--n-coral:#b4551f;--n-purple:#a8681c;--n-amber:#A86F0A;--n-red:#C92F2F;--n-green-soft:#127A5E;--n-green:#1D8F76;--n-warmdeep:#F6E3DC;--n-dot-ok:#1a9b5f;--n-dot-warn:#c98a0a;--n-dot-bad:#c92f2f;color-scheme:light}
+      :root{--n-on-accent:#06121a;--n-bg:#050f14;--n-surface0:#0a181d;--n-surface:#0e1f24;--n-raised:#12262c;--n-raised2:#163038;--n-purpledeep:#2a2118;--n-line-strong:#26414a;--n-border2:#34535c;--n-faint:#5f858d;--n-dim2:#7fa3ab;--n-muted:#8fb3ba;--n-soft:#c4dade;--n-warm:#d8c3a8;--n-ink:#e7f3f5;--n-white-ov:#FFFFFF;--n-black:#000000;--n-cyan:#c5966c;--n-coral:#c9733f;--n-purple:#e0a85f;--n-amber:#F2B84B;--n-red:#FF8A8A;--n-green-soft:#9FE8C9;--n-green:#1D8F76;--n-warmdeep:#2A1A18;--n-dot-ok:#3fbf83;--n-dot-warn:#F2B84B;--n-dot-bad:#ff6b6b;color-scheme:dark} :root[data-theme="light"]{--n-on-accent:#ffffff;--n-bg:#e6f4f6;--n-surface0:#f5fcfd;--n-surface:#f5fcfd;--n-raised:#eaf6f8;--n-raised2:#dcedf0;--n-purpledeep:#f3e7d3;--n-line-strong:#bcd3d8;--n-border2:#a4c0c6;--n-faint:#6a8a91;--n-dim2:#3f5e65;--n-muted:#33525a;--n-soft:#25434a;--n-warm:#7A4A3A;--n-ink:#0b1f24;--n-white-ov:#0b1f24;--n-black:#1A2236;--n-cyan:#8a5a22;--n-coral:#b4551f;--n-purple:#94590f;--n-amber:#A86F0A;--n-red:#C92F2F;--n-green-soft:#127A5E;--n-green:#1D8F76;--n-warmdeep:#F6E3DC;--n-dot-ok:#1a9b5f;--n-dot-warn:#c98a0a;--n-dot-bad:#c92f2f;color-scheme:light}
       .nodal-scope h1,.nodal-scope h2{font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-weight:800;letter-spacing:-0.01em}
       .n-wordmark{font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-weight:800;letter-spacing:-0.02em;line-height:1;color:var(--n-ink);display:inline-block;white-space:nowrap;flex:none}
       .n-o{position:relative;display:inline-block}
@@ -1460,7 +1460,7 @@ function Footer() {
   return (
     <div className="nodal-scope" style={{ borderTop: "1px solid color-mix(in srgb, var(--n-white-ov) 6%, transparent)" }}>
       <Section style={{ padding: "24px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
-        <p style={{ margin: 0, fontSize: 13, color: "var(--n-dim2)" }}>Built for BlockDAG · chain 1404 · <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>security review</a> · security reports: <a href="mailto:security@nodaldex.fyi" style={{ color: "var(--n-muted)" }}>security@nodaldex.fyi</a> · <a href="/overview.pdf" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>overview brief (PDF)</a> · <a href="/rpcs" style={{ color: "var(--n-muted)" }}>public RPC list</a> · built by <a href="https://undercurrent-works.pages.dev" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>Undercurrent Works</a></p>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--n-dim2)" }}>Built for BlockDAG · chain 1404 · <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>security review</a> · security reports: <a href="mailto:security@nodaldex.fyi" style={{ color: "var(--n-muted)" }}>security@nodaldex.fyi</a> · <a href="/overview.pdf" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>overview (PDF)</a> · <a href="/rpcs" style={{ color: "var(--n-muted)" }}>public RPC list</a> · built by <a href="https://undercurrent-works.pages.dev" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>Undercurrent Works</a></p>
       </Section>
     </div>
   );

@@ -1,0 +1,20 @@
+# Nodal
+
+> Swap aggregator for BlockDAG (chain 1404). Nodal asks every liquidity source registered with its router for a quote and sends each swap through the one that pays out the most, in one transaction. Non-custodial: tokens never rest in the router between trades. Routing fee: 0% while Reef is the only source (capped at 1% in the contract). Public beta: not independently audited, with a limit of 1,000,000 BDAG per trade.
+
+Built by Undercurrent Works, alongside Reef DEX (its first source), Handshake and the Kitchen on chain 1404. Security reports: security@nodaldex.fyi
+
+- [Nodal](https://nodaldex.fyi/): swap, markets, liquidity sources, how routing works.
+- [Public RPC list](https://nodaldex.fyi/rpcs): working public endpoints for chain 1404, checked live. The same list as JSON with open CORS: https://nodaldex.fyi/api/rpcs
+- [Overview (PDF)](https://nodaldex.fyi/overview.pdf)
+- Source and tests: https://github.com/undercurrent-works/nodal
+- Router: 0x085f21378683Ca64425c39d751ce44DDe890137D on chain 1404, owned by a 2-of-3 hardware-wallet multisig.
+
+## For AI agents
+
+- [Reef MCP](https://reefdex.fyi/mcp/): MCP server at https://mcp.reefdex.fyi/mcp (no key). Its nodal_route tool returns Nodal's best route for a swap. It never signs or sends.
+
+## Related
+
+- [Reef DEX](https://reefdex.fyi/): pools, swaps and token launches on chain 1404
+- [Handshake](https://handshakeotc.fyi/): fixed-price peer-to-peer offers on chain 1404

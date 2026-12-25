@@ -35,7 +35,7 @@ the built-in list in `src/rpcRegistry.js`. Handshake and Reef use the same endpo
 | `SEPOLIA-VALIDATION-GUIDE.md` | Validating the router against a real Uniswap V2 deployment on Sepolia |
 | `testing/nodal-remix-frontend.html` | Standalone wallet-connected page for driving a deployed router during testing (open it in a browser; paste in the contract address) |
 | `src/`, `index.html`, `public/` | The marketing/app website (React + Vite), deployed to Cloudflare Pages |
-| `functions/api/rpcs.js`, `api/_rpcList.js` | The shared `/api/rpcs` list (Pages Function). `api/rpcs.js` + `vercel.json` are the old Vercel version, kept until the domain has moved |
+| `functions/api/rpcs.js`, `api/_rpcList.js` | The shared `/api/rpcs` list (Pages Function). `api/rpcs.js` + `vercel.json` are the old Vercel version: the domain moved to Cloudflare on 16 Dec 2026, so they can go once the Vercel project is deleted |
 | `adapters/reef/` | `NodalReefAdapter.sol` lets Nodal route through Reef (Reef renames the V2 BDAG swap functions), plus its tests and `REEF-ACTIVATION-GUIDE.md` |
 | `docs/diagrams/` | Routing-architecture and fee-breakdown diagrams (SVG + PNG; the fee diagram shows the original 0.15% fee) |
 

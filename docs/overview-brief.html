@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Nodal: overview</title>
+<!-- Source of nodaldex.fyi/overview.pdf. Change this file, then rebuild the PDF: node build-overview.cjs (in this folder). -->
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--ac:#8a5a22;--ac2:#c5966c;--soft:#f6efe6}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:400 11pt/1.5 "Instrument Sans","Helvetica Neue",Arial,sans-serif;color:#12242a;background:#fff}
+.page{width:210mm;min-height:297mm;padding:15mm 16mm 13mm;position:relative;break-after:page}
+.page:last-child{break-after:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10mm;padding-bottom:4.5mm;border-bottom:.6mm solid var(--ac)}
+.brand{font:800 19pt/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;color:#0b1f24}.brand i{font-style:normal;color:var(--ac2)}
+.meta{font-size:9.5pt;line-height:1.45;color:#4a6067;text-align:right}
+h1{font:800 27pt/1.12 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;margin:9mm 0 3.5mm;color:#0b1f24;max-width:165mm}
+.lead{font-size:12.5pt;line-height:1.5;color:#33494f;margin:0 0 6.5mm;max-width:170mm}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin:0 0 7mm}
+.fact{background:var(--soft);border-radius:3mm;padding:4mm 4.5mm}
+.fact b{display:block;font:800 17pt/1.1 "Bricolage Grotesque",sans-serif;color:var(--ac);margin-bottom:1.2mm}
+.fact span{font-size:10pt;line-height:1.42;color:#33494f;display:block}
+h2{font:700 15pt/1.2 "Bricolage Grotesque",sans-serif;margin:7mm 0 2.5mm;color:#0b1f24;break-after:avoid}
+p{margin:0 0 2.5mm}
+table{width:100%;border-collapse:collapse;font-size:10.5pt;line-height:1.42}
+tr{break-inside:avoid}
+td{border-top:.25mm solid #d6e2e5;padding:1.9mm 2mm 1.9mm 0;vertical-align:top}
+tr:last-child td{border-bottom:.25mm solid #d6e2e5}
+td:first-child{font-weight:600;width:41mm;color:#0b1f24}
+.addr td:first-child{width:52mm}
+code{font:400 9.3pt/1.4 "JetBrains Mono",monospace;color:#33494f;word-break:break-all}
+.steps{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:4mm;margin:0 0 1mm}
+.step{border:.25mm solid #d6e2e5;border-radius:3mm;padding:3.6mm 4mm;font-size:10.5pt;line-height:1.42;color:#33494f}
+.step b{display:block;color:var(--ac);font-size:11pt;margin-bottom:.8mm}
+.note{background:#fff6e6;border-radius:3mm;padding:3.6mm 4.5mm;font-size:10.5pt;line-height:1.45;color:#5c4200;margin:6mm 0 0}
+.note b{color:#4a3500}
+.foot{margin-top:6mm;font-size:9.5pt;line-height:1.5;color:#4a6067}
+a{color:inherit;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><div class="brand">nodal<i>.</i></div><div class="meta">Overview · 25 December 2026<br>nodaldex.fyi · BlockDAG chain 1404</div></div>
+<h1>One swap, the best route</h1>
+<p class="lead">Nodal asks every exchange it knows on BlockDAG (chain 1404) for a quote, then sends your swap through the one that pays you the most. Today that&rsquo;s one exchange, Reef, which has the same builder, so Nodal charges no routing fee.</p>
+<div class="facts"><div class=fact><b>0% fee</b><span>until a second exchange is added. The contract can never charge more than 1%.</span></div><div class=fact><b>Nothing held</b><span>Your tokens go in and the proceeds come out in one transaction.</span></div><div class=fact><b>2 of 3</b><span>separate hardware wallets must sign any change to the contract&rsquo;s settings.</span></div></div>
+<h2>How a swap works</h2>
+<div class="steps" style="--n:3"><div class=step><b>1. Pick your trade</b>Choose two tokens and an amount. Nodal reads your balances live.</div><div class=step><b>2. Every source is quoted</b>You see what you&rsquo;d receive, after fees and price impact.</div><div class=step><b>3. You sign the best one</b>Nothing moves until you sign. If the price slips past your limit, the swap cancels.</div></div>
+<h2>What it does</h2>
+<table><tr><td>Finds the best route</td><td>Compares every active source by what you&rsquo;d actually receive. If two tokens don&rsquo;t share a pool, it goes through BDAG.</td></tr><tr><td>Lists what&rsquo;s tradable</td><td>Tokens come from the pools on chain, not from a list kept by hand.</td></tr><tr><td>Protects your minimum</td><td>0.5% slippage by default, and you can change it. The contract refuses a trade that would pay less.</td></tr><tr><td>Warns about price impact</td><td>A warning from 3%, a second tap from 10%, and no trade from 30%.</td></tr><tr><td>Checks the token</td><td>Warns about risky code, and won&rsquo;t trade a token that charges a transfer tax.</td></tr><tr><td>Asks for exact approvals</td><td>Only the amount you&rsquo;re swapping. &ldquo;Your approvals&rdquo; lets you cancel old ones.</td></tr><tr><td>Shows the market</td><td>Price, change, volume and liquidity for every pool, on the Markets tab.</td></tr><tr><td>Lists public nodes</td><td>Working chain 1404 endpoints, checked live, at nodaldex.fyi/rpcs. Free as JSON too.</td></tr></table>
+</div>
+<div class="page">
+<h2 style='margin-top:0'>Contracts and limits</h2>
+<table class="addr"><tr><td>Router (since 22 Dec 2026)</td><td><code>0x085f21378683Ca64425c39d751ce44DDe890137D</code></td></tr><tr><td>Reef adapter</td><td><code>0x4b60D344eDA7E3D859739B5AbC1176d756E22d56</code></td></tr><tr><td>Owner (2 of 3)</td><td><code>0x4E2401bFD24c66166fABF9Cc5cD5B6B2c5c860fc</code></td></tr><tr><td>Treasury</td><td><code>0x8A8F4E1d70F889C5aA2579E8ff2826e4fE8B2127</code></td></tr><tr><td>Beta limits</td><td>1,000,000 BDAG or 1,000,000 NOCAP a trade</td></tr><tr><td>What the owner can do</td><td>Pause swaps, set the fee (1% at most) and limits, and add or switch off sources. The router keeps no traders&rsquo; funds.</td></tr></table>
+<h2>How it&rsquo;s tested</h2>
+<table><tr><td>Automated analysis</td><td>Slither found nothing high or low. Its one medium note is a false alarm, explained in the repo (22 December 2026).</td></tr><tr><td>Random testing</td><td>21 tests, 10,000 random runs each, and three rules held through 100,000 random calls each. Every protection was broken on purpose to prove a test catches it.</td></tr><tr><td>Source code</td><td>The code on chain matches the published source.</td></tr><tr><td>Bug bounty</td><td>The new router fixes two problems reported through ReefGuard. A third fix, for tokens with a transfer tax, waits for the next version; until then the site refuses those tokens.</td></tr><tr><td>Still to do</td><td>An independent audit, once Nodal routes real volume across more than one exchange.</td></tr></table>
+<h2>What comes next</h2>
+<table><tr><td>A second exchange</td><td>Only with verified pools that can&rsquo;t be changed. Then Nodal really compares prices.</td></tr><tr><td>Bridging</td><td>Bring assets in from other chains and swap in one place, once it&rsquo;s live.</td></tr><tr><td>After a BDAG listing</td><td>Real limit orders and regular buys.</td></tr></table>
+<div class="note"><b>Know the risks.</b> Nodal is unaudited beta software on an early-stage chain. With one source there is nothing to compare yet, and small pools mean a large trade moves the price. Only use what you can afford to lose.</div>
+<div class="foot">Built by Undercurrent Works. Report a security problem privately: security@nodaldex.fyi. X: @undercurrent107. Source and tests: github.com/undercurrent-works/nodal.<br>Facts checked on 25 December 2026. Plans can change. Nothing here is financial, legal or tax advice.</div>
+</div>
+</body>
+</html>
