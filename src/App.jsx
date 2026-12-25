@@ -592,7 +592,7 @@ const MENU = [
     { href: "#faq", label: "FAQ" },
   ] },
   { title: "Resources", links: [
-    { href: "/overview.pdf", label: "Overview brief (PDF)", ext: true },
+    { href: "/overview.pdf", label: "Overview (PDF)", ext: true },
     { href: "https://undercurrent-works.pages.dev/security-review/", label: "Security review", ext: true },
     { href: "https://github.com/undercurrent-works/nodal/tree/main/security", label: "Slither & fuzz test reports", ext: true },
     { href: "/rpcs", label: "Public RPC list" },
@@ -1460,7 +1460,7 @@ function Footer() {
   return (
     <div className="nodal-scope" style={{ borderTop: "1px solid color-mix(in srgb, var(--n-white-ov) 6%, transparent)" }}>
       <Section style={{ padding: "24px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
-        <p style={{ margin: 0, fontSize: 13, color: "var(--n-dim2)" }}>Built for BlockDAG · chain 1404 · <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>security review</a> · security reports: <a href="mailto:security@nodaldex.fyi" style={{ color: "var(--n-muted)" }}>security@nodaldex.fyi</a> · <a href="/overview.pdf" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>overview brief (PDF)</a> · <a href="/rpcs" style={{ color: "var(--n-muted)" }}>public RPC list</a> · built by <a href="https://undercurrent-works.pages.dev" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>Undercurrent Works</a></p>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--n-dim2)" }}>Built for BlockDAG · chain 1404 · <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>security review</a> · security reports: <a href="mailto:security@nodaldex.fyi" style={{ color: "var(--n-muted)" }}>security@nodaldex.fyi</a> · <a href="/overview.pdf" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>overview (PDF)</a> · <a href="/rpcs" style={{ color: "var(--n-muted)" }}>public RPC list</a> · built by <a href="https://undercurrent-works.pages.dev" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>Undercurrent Works</a></p>
       </Section>
     </div>
   );
