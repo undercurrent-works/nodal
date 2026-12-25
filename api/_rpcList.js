@@ -110,7 +110,7 @@ export function withGateway(list, status) {
 // rpc.east/west.bdag-us.org answer with two Access-Control-Allow-Origin values
 // ("https://site, *"), which browsers reject. This repeats the browser's checks from the server:
 // the preflight (OPTIONS) and the real POST must each carry exactly one allowed origin.
-export const BROWSER_ORIGIN = "https://www.nodaldex.fyi";
+export const BROWSER_ORIGIN = "https://nodaldex.fyi";
 const originOk = (v, origin) => typeof v === "string" && (v.trim() === "*" || v.trim() === origin);
 const headersOk = (v) => typeof v === "string" && (v.trim() === "*" || v.toLowerCase().split(",").map((x) => x.trim()).includes("content-type"));
 

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://www.nodaldex.fyi/sitemap.xml
+Sitemap: https://nodaldex.fyi/sitemap.xml

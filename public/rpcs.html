@@ -6,12 +6,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <title>Chain 1404 public RPC list | Nodal</title>
+<link rel="canonical" href="https://nodaldex.fyi/rpcs" />
+<meta property="og:title" content="Chain 1404 public RPC list" />
+<meta property="og:description" content="Checked, working public endpoints for BlockDAG chain 1404, with a copy button for each and a free JSON version." />
+<meta property="og:url" content="https://nodaldex.fyi/rpcs" />
+<meta property="og:image" content="https://nodaldex.fyi/og-image.png?v=2" />
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="description" content="A live, checked list of public RPC endpoints for chain 1404, with a copy button for each. Also available as JSON for developers." />
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#050f14;--surface:#0a181d;--line:rgba(150,210,225,.14);--ink:#e7f3f5;--muted:#8fb3ba;--dim:#7fa3ab;--ok:#3fbf83;--warn:#F2B84B;--bad:#ff6b6b;--accent:#c5966c;color-scheme:dark}
-:root[data-theme="light"]{--bg:#e6f4f6;--surface:#f5fcfd;--line:rgba(6,40,46,.16);--ink:#0b1f24;--muted:#33525a;--dim:#3f5e65;--ok:#1a9b5f;--warn:#c98a0a;--bad:#c92f2f;--accent:#8a5a22;color-scheme:light}
+:root[data-theme="light"]{--bg:#e6f4f6;--surface:#f5fcfd;--line:rgba(6,40,46,.16);--ink:#0b1f24;--muted:#33525a;--dim:#3f5e65;--ok:#1a9b5f;--warn:#8a5c00;--bad:#c92f2f;--accent:#8a5a22;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Instrument Sans',system-ui,sans-serif;line-height:1.55}
 main{max-width:860px;margin:0 auto;padding:28px 16px 64px}
@@ -84,7 +90,7 @@ footer{max-width:1080px;margin:0 auto;padding:20px 24px 32px;border-top:1px soli
 
   <h2>For developers</h2>
   <p class="note">The same list as JSON, with open CORS, cached at the edge for two minutes. Keep a built-in fallback list in your app in case it can't be reached.</p>
-  <pre>GET https://www.nodaldex.fyi/api/rpcs</pre>
+  <pre>GET https://nodaldex.fyi/api/rpcs</pre>
   <p class="note" style="margin-top:14px">Status here comes from the node board's own server-side checks. It does not show whether an endpoint allows requests from a browser; Nodal's RPC status panel tests that live from your device. This list says nothing about which of the networks that use chain ID 1404 is the right one for you.</p>
 </main>
 <footer>Built for BlockDAG · chain 1404 · <a href="/">Nodal</a> · <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener">security review</a> · built by <a href="https://undercurrent-works.pages.dev" target="_blank" rel="noopener">Undercurrent Works</a></footer>
@@ -124,7 +130,7 @@ b.onclick=function(){r.dataset.theme=r.dataset.theme==='light'?'dark':'light';tr
   function load(){
     meta.textContent='Loading the list…';
     fetch('/api/rpcs',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(render).catch(function(){
-      list.textContent=''; var d=el('div','err','Couldn’t load the live list just now. Try Reload, or see bdag.community/chain#nodes for the node board itself.'); list.appendChild(d); meta.textContent='';
+      list.textContent=''; var d=el('li','err','Couldn’t load the live list just now. Try Reload, or see bdag.community/chain#nodes for the node board itself.'); list.appendChild(d); meta.textContent='';
     });
   }
   document.getElementById('reload').addEventListener('click',load);

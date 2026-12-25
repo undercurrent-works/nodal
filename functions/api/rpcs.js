@@ -1,6 +1,6 @@
 // GET /api/rpcs on Cloudflare Pages: the live BlockDAG RPC list, shared by nodaldex.fyi, handshakeotc.fyi,
-// reefdex.fyi and cookedmeme.fyi. Same logic as the old Vercel function (api/rpcs.js, kept until the domain
-// moves): proxies bdag.community's node board, puts the community gateway first when its status file says
+// reefdex.fyi and cookedmeme.fyi. Same logic as the old Vercel function (api/rpcs.js; the domain moved to
+// Cloudflare on 16 Dec 2026): proxies bdag.community's node board, puts the community gateway first when its status file says
 // it is healthy, then checks each node the way a browser would (CORS) and marks failures unusable.
 // Cached at Cloudflare's edge for 2 minutes. Every site keeps a built-in list to fall back on.
 import { toRpcList, withGateway, withBrowserCheck, GATEWAY_STATUS_URL } from "../../api/_rpcList.js";
