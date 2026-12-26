@@ -451,11 +451,11 @@ function GraphMark({ size = 20, spinning = false }) {
 }
 
 function Logo({ size = 28 }) {
-  // Reef-style wordmark: heavy rounded grotesque, lowercase, with one accent dot (here a node
-  // sitting in the "o"), the same way reef.dex carries one coloured dot. `size` is the text size in px.
+  // Lowercase wordmark whose "o" is the logo itself: the white ring with an amber node in the middle, the same
+  // drawing as the tab icon (26 Dec 2026), a touch heavier to sit with the letters. `size` is the text size in px.
   return (
     <span className="n-wordmark" role="img" aria-label="nodal" style={{ fontSize: size }}>
-      n<span className="n-o" aria-hidden="true">o</span>dal
+      n<svg className="n-o" viewBox="0 0 57 57" aria-hidden="true"><circle cx="28.5" cy="28.5" r="22.25" /><circle cx="28.5" cy="28.5" r="8.5" /></svg>dal
     </span>
   );
 }
@@ -741,11 +741,10 @@ function GlobalStyle() {
       :root{--n-on-accent:#06121a;--n-bg:#050f14;--n-surface0:#0a181d;--n-surface:#0e1f24;--n-raised:#12262c;--n-raised2:#163038;--n-purpledeep:#2a2118;--n-line-strong:#26414a;--n-border2:#34535c;--n-faint:#5f858d;--n-dim2:#7fa3ab;--n-muted:#8fb3ba;--n-soft:#c4dade;--n-warm:#d8c3a8;--n-ink:#e7f3f5;--n-white-ov:#FFFFFF;--n-black:#000000;--n-cyan:#c5966c;--n-coral:#c9733f;--n-purple:#e0a85f;--n-amber:#F2B84B;--n-red:#FF8A8A;--n-green-soft:#9FE8C9;--n-green:#1D8F76;--n-warmdeep:#2A1A18;--n-dot-ok:#3fbf83;--n-dot-warn:#F2B84B;--n-dot-bad:#ff6b6b;color-scheme:dark} :root[data-theme="light"]{--n-on-accent:#ffffff;--n-bg:#e6f4f6;--n-surface0:#f5fcfd;--n-surface:#f5fcfd;--n-raised:#eaf6f8;--n-raised2:#dcedf0;--n-purpledeep:#f3e7d3;--n-line-strong:#bcd3d8;--n-border2:#a4c0c6;--n-faint:#6a8a91;--n-dim2:#3f5e65;--n-muted:#33525a;--n-soft:#25434a;--n-warm:#7A4A3A;--n-ink:#0b1f24;--n-white-ov:#0b1f24;--n-black:#1A2236;--n-cyan:#8a5a22;--n-coral:#b4551f;--n-purple:#94590f;--n-amber:#A86F0A;--n-red:#C92F2F;--n-green-soft:#127A5E;--n-green:#1D8F76;--n-warmdeep:#F6E3DC;--n-dot-ok:#1a9b5f;--n-dot-warn:#c98a0a;--n-dot-bad:#c92f2f;color-scheme:light}
       .nodal-scope h1,.nodal-scope h2{font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-weight:800;letter-spacing:-0.01em}
       .n-wordmark{font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-weight:800;letter-spacing:-0.02em;line-height:1;color:var(--n-ink);display:inline-block;white-space:nowrap;flex:none}
-      .n-o{position:relative;display:inline-block}
+      .n-o{width:.57em;height:.57em;overflow:visible;margin:0 .025em 0 .035em;vertical-align:-.014em;fill:var(--n-cyan)} .n-o circle:first-child{fill:none;stroke:currentColor;stroke-width:12.5}
       ${tickerCss}
       ${marketsCss}
       ${pickerCss}
-      .n-o::after{content:"";position:absolute;left:50%;top:58%;width:.3em;height:.3em;margin:-.15em 0 0 -.15em;border-radius:50%;background:var(--n-cyan)}
       html, body { scroll-behavior: smooth; background: var(--n-bg); margin: 0; padding: 0; min-height: 100%; }
       body { overflow-x: hidden; }
       html { scrollbar-color: var(--n-line-strong) var(--n-bg); scrollbar-width: thin; }
