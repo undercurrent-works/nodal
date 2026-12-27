@@ -277,7 +277,7 @@ async function loadRecentTrades(tokens, want = 5) {
       return {
         hash: log.transactionHash,
         time: blk ? Number(blk.timestamp) : null,
-        source: source.charAt(0).toUpperCase() + source.slice(1),
+        source: (DEXES.find((d) => d.key === source) || {}).name || source,
         text: `${fmtUnits(ev.args.amountIn, tin.decimals)} ${tin.symbol} → ${fmtUnits(ev.args.netAmountOut, tout.decimals)} ${tout.symbol}`,
       };
     })
