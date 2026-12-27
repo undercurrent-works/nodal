@@ -1,8 +1,8 @@
 # Nodal
 
-A DEX aggregator for BlockDAG (chain ID 1404). Nodal compares the liquidity sources registered with its router contract and sends each trade through whichever one returns the most, with any routing fee shown as its own line (0% while Reef is the only source; capped at 1% in the contract).
+A DEX aggregator for BlockDAG (chain ID 1404). Nodal compares the liquidity sources registered with its router contract and sends each trade through whichever one returns the most, with any routing fee shown as its own line (currently 0%; capped at 1% in the contract).
 
-**Status: beta.** The router is live on BlockDAG mainnet with **one liquidity source, Reef** (registered 30 Sep 2026 via `NodalReefAdapter`; Reef is built by the same team as Nodal). Trades are capped at 1,000,000 BDAG (going in, coming out or passing through the route) and 1,000,000 NOCAP each during the beta. The website's Swap tab trades live through NodalRouter; the Bridge tab is still a labelled preview.
+**Status: beta.** The router is live on BlockDAG mainnet with **two liquidity sources**: Reef (since 30 Sep 2026, built by the same team as Nodal) and DAGX (since 27 Dec 2026, built by another team; its pools can be upgraded by that team after a 2-day wait). Trades are capped at 1,000,000 BDAG (going in, coming out or passing through the route) and 1,000,000 NOCAP each during the beta. The website's Swap tab trades live through NodalRouter; the Bridge tab is still a labelled preview.
 
 - Website: https://nodaldex.fyi
 - Chain: BlockDAG, chain ID `1404` (`0x57c`)
@@ -12,11 +12,13 @@ A DEX aggregator for BlockDAG (chain ID 1404). Nodal compares the liquidity sour
 
 | What | Address |
 |---|---|
-| NodalRouter (since 22 Dec 2026) | `0x085f21378683Ca64425c39d751ce44DDe890137D` |
+| NodalRouter (since 27 Dec 2026) | `0xA94718d1C312DC741f2D6eEb27eC037615439662` |
+| NodalRouter v2 (retired 27 Dec 2026) | `0x085f21378683Ca64425c39d751ce44DDe890137D` |
 | NodalRouter v1 (retired 22 Dec 2026) | `0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672` |
 | Owner: 2-of-3 multisig (Trezor + 2 Ledgers) | `0x4E2401bFD24c66166fABF9Cc5cD5B6B2c5c860fc` |
 | Treasury (fee recipient) | `0x8A8F4E1d70F889C5aA2579E8ff2826e4fE8B2127` |
 | NodalReefAdapter (registered as source `reef`) | `0x4b60D344eDA7E3D859739B5AbC1176d756E22d56` |
+| NodalDagxAdapter (registered as source `dagx`) | `0xf32dAfdDab9D3aaf59DBD92b32CcB1da564aeDf2` |
 
 RPC endpoints are not hard-coded any more. `functions/api/rpcs.js` (a Cloudflare Pages Function, served at
 https://nodaldex.fyi/api/rpcs; the logic lives in `api/_rpcList.js`) reads the community node board at https://bdag.community/chain#nodes and returns the
@@ -29,7 +31,7 @@ the built-in list in `src/rpcRegistry.js`. Handshake and Reef use the same endpo
 
 | Path | Purpose |
 |---|---|
-| `NodalRouter.sol` | The aggregator contract: Ownable, ReentrancyGuard, Pausable, per-token deposit caps, fee hard-capped at 1% (currently 0%, while Reef is the only source) |
+| `NodalRouter.sol` | The aggregator contract: Ownable, ReentrancyGuard, Pausable, per-token deposit caps, fee hard-capped at 1% (currently 0%) |
 | `NodalMocks.sol` | **Testing only.** Mock ERC20 and mock DEX router for exercising the router without real liquidity |
 | `REMIX-TESTING-GUIDE.md` | Step-by-step guide for the testing team (deploy, mint, quote, approve, swap in Remix) |
 | `SEPOLIA-VALIDATION-GUIDE.md` | Validating the router against a real Uniswap V2 deployment on Sepolia |
@@ -37,6 +39,8 @@ the built-in list in `src/rpcRegistry.js`. Handshake and Reef use the same endpo
 | `src/`, `index.html`, `public/` | The marketing/app website (React + Vite), deployed to Cloudflare Pages |
 | `functions/api/rpcs.js`, `api/_rpcList.js` | The shared `/api/rpcs` list (Pages Function). `api/rpcs.js` + `vercel.json` are the old Vercel version: the domain moved to Cloudflare on 16 Dec 2026, so they can go once the Vercel project is deleted |
 | `adapters/reef/` | `NodalReefAdapter.sol` lets Nodal route through Reef (Reef renames the V2 BDAG swap functions), plus its tests and `REEF-ACTIVATION-GUIDE.md` |
+| `adapters/dagx/` | `NodalDagxAdapter.sol`, the same for DAGX |
+| `deploy/` | The one-transaction deployment, its dry run and the steps |
 | `docs/diagrams/` | Routing-architecture and fee-breakdown diagrams (SVG + PNG; the fee diagram shows the original 0.15% fee) |
 
 ## Compiler settings (important)
@@ -69,7 +73,7 @@ Every owner-only call takes three steps: **submit** (first signature), **confirm
 
 ### In Remix (works with both hardware wallets through MetaMask)
 
-1. Load NodalRouter at `0x085f…137D`. Fill in the inputs of the function you want, e.g. `pause`, then click its
+1. Load NodalRouter at `0xA947…9662`. Fill in the inputs of the function you want, e.g. `pause`, then click its
    **Calldata** copy button. **Don't** click Transact; your wallet isn't the owner any more, so it would just fail.
 2. Load the multisig at `0x4E2401bFD24c66166fABF9Cc5cD5B6B2c5c860fc` using this interface:
 
@@ -87,7 +91,7 @@ Every owner-only call takes three steps: **submit** (first signature), **confirm
        function required() external view returns (uint256);
    }
    ```
-3. MetaMask on the **Trezor** account: `submitTransaction(0x085f21378683Ca64425c39d751ce44DDe890137D, 0, <pasted calldata>)`.
+3. MetaMask on the **Trezor** account: `submitTransaction(0xA94718d1C312DC741f2D6eEb27eC037615439662, 0, <pasted calldata>)`.
    The new `txId` is `transactionCount() - 1`.
 4. MetaMask on the **Ledger** account: `confirmTransaction(txId)`.
 5. Any account: `executeTransaction(txId)`, then check `transactions(txId)` shows `executed: true`.
@@ -98,7 +102,7 @@ Run `scripts/propose-multisig-tx.js` from the `reef-dex` project, with `MS_TARGE
 submit step from a network whose signer is one of the two owners (`blockdagLedger` for the Ledger).
 
 ```bash
-MS_CMD=submit  MS_TARGET=0x085f21378683Ca64425c39d751ce44DDe890137D MS_SIG="pause()" \
+MS_CMD=submit  MS_TARGET=0xA94718d1C312DC741f2D6eEb27eC037615439662 MS_SIG="pause()" \
   npx hardhat run scripts/propose-multisig-tx.js --network blockdagLedger
 MS_CMD=confirm MS_TXID=<txId> npx hardhat run scripts/propose-multisig-tx.js --network <other owner>
 MS_CMD=execute MS_TXID=<txId> npx hardhat run scripts/propose-multisig-tx.js --network blockdag
@@ -125,9 +129,9 @@ Common `MS_SIG` / `MS_ARGS` values:
 
 ## Source verification
 
-- **NodalRouter** (`0x085f21378683Ca64425c39d751ce44DDe890137D`): the code on chain is identical to what `verify/NodalRouter.flat.sol` compiles to
-  (OpenZeppelin 5.0.2 inlined; Solidity 0.8.24, optimizer on / 200 runs, EVM `berlin`), apart from Remix's metadata
-  fingerprint. Checked on 22 Dec 2026.
+- **NodalRouter** (`0xA94718d1C312DC741f2D6eEb27eC037615439662`) and **NodalDagxAdapter** (`0xf32dAfdDab9D3aaf59DBD92b32CcB1da564aeDf2`): the code on chain is identical to what
+  `deploy/NodalSetup1404.flat.sol` compiles to (OpenZeppelin 5.0.2 inlined; Solidity 0.8.24, optimizer on / 200 runs, EVM `berlin`), apart from
+  the metadata fingerprint and the DAGX router address stored in the adapter. Checked on 27 Dec 2026.
 - **NodalReefAdapter** can't be verified on that explorer yet. Its verifier compares runtime bytecode byte-for-byte
   and doesn't mask Solidity *immutables*. The adapter stores the Reef router address as an immutable in 8 places.
   Compiling `verify/NodalReefAdapter.sol` with the same settings gives code identical to the deployed contract once

@@ -1,29 +1,72 @@
-Ran 21 tests for test/foundry/NodalRouter.t.sol:NodalRouterTest
-[PASS] testFuzz_bdagCap_middleOfRoute(uint96,uint96,uint64) (runs: 10000, μ: 249957, ~: 219895)
-[PASS] testFuzz_bdagCap_paidOut(uint96,uint96,uint64,bool) (runs: 10000, μ: 263299, ~: 240603)
-[PASS] testFuzz_bdagCap_wrappedIn(uint96,uint96) (runs: 10000, μ: 249311, ~: 202998)
-[PASS] testFuzz_bdagToToken_feeSplit(uint96,uint16,uint64) (runs: 10000, μ: 172446, ~: 176745)
+Ran 23 tests for test/foundry/NodalRouter.t.sol:NodalRouterTest
+[PASS] testFuzz_bdagCap_middleOfRoute(uint96,uint96,uint64) (runs: 10000, μ: 243311, ~: 219895)
+[PASS] testFuzz_bdagCap_paidOut(uint96,uint96,uint64,bool) (runs: 10000, μ: 256460, ~: 240581)
+[PASS] testFuzz_bdagCap_wrappedIn(uint96,uint96) (runs: 10000, μ: 241990, ~: 203407)
+[PASS] testFuzz_bdagToToken_feeSplit(uint96,uint16,uint64) (runs: 10000, μ: 174455, ~: 178776)
 [PASS] testFuzz_feeCannotExceedCap(uint16) (runs: 10000, μ: 12141, ~: 12141)
-[PASS] testFuzz_nativeCap(uint96,uint96) (runs: 10000, μ: 140537, ~: 100574)
-[PASS] testFuzz_onlyOwnerAdmin(address,uint16) (runs: 10000, μ: 45184, ~: 45497)
-[PASS] testFuzz_perTradeCap(uint96,uint96) (runs: 10000, μ: 198018, ~: 153723)
-[PASS] testFuzz_quoteAllMatchesExecution(uint96,uint64,uint16) (runs: 10000, μ: 246718, ~: 250524)
-[PASS] testFuzz_sameTokenRouteRefused(uint96) (runs: 10000, μ: 151994, ~: 151989)
-[PASS] testFuzz_shortChangingRouter_paysOnlyWhatArrived(uint96,uint16) (runs: 10000, μ: 661208, ~: 661374)
-[PASS] testFuzz_slippageFloor(uint96,uint256) (runs: 10000, μ: 193391, ~: 193404)
-[PASS] testFuzz_tokenToBdag_feeSplit(uint96,uint16,uint64) (runs: 10000, μ: 225042, ~: 229511)
-[PASS] testFuzz_tokenToToken_feeSplitAndNothingLeftBehind(uint96,uint16,uint64) (runs: 10000, μ: 251990, ~: 255428)
-[PASS] test_inactiveSourceRefused() (gas: 123401)
-[PASS] test_pauseBlocksSwapsButNotQuotes() (gas: 143325)
-[PASS] test_quoteAllSkipsBrokenSource() (gas: 224066)
-[PASS] test_reentrancyFromSourceBlocked() (gas: 762497)
-[PASS] test_shortChangingRouter_stoppedBySlippageFloor() (gas: 617889)
+[PASS] testFuzz_nativeCap(uint96,uint96) (runs: 10000, μ: 131429, ~: 100961)
+[PASS] testFuzz_onlyOwnerAdmin(address,uint16) (runs: 10000, μ: 45173, ~: 45475)
+[PASS] testFuzz_perTradeCap(uint96,uint96) (runs: 10000, μ: 190684, ~: 154110)
+[PASS] testFuzz_quoteAllMatchesExecution(uint96,uint64,uint16) (runs: 10000, μ: 248361, ~: 252083)
+[PASS] testFuzz_sameTokenRouteRefused(uint96) (runs: 10000, μ: 151972, ~: 151967)
+[PASS] testFuzz_shortChangingRouter_paysOnlyWhatArrived(uint96,uint16) (runs: 10000, μ: 665964, ~: 666117)
+[PASS] testFuzz_slippageFloor(uint96,uint256) (runs: 10000, μ: 216263, ~: 216275)
+[PASS] testFuzz_taxedOutput_minimumAlwaysHolds(uint96,uint16,uint16,uint256) (runs: 10000, μ: 792856, ~: 785010)
+[PASS] testFuzz_tokenToBdag_feeSplit(uint96,uint16,uint64) (runs: 10000, μ: 225042, ~: 229496)
+[PASS] testFuzz_tokenToToken_feeSplitAndNothingLeftBehind(uint96,uint16,uint64) (runs: 10000, μ: 253563, ~: 257021)
+[PASS] test_inactiveSourceRefused() (gas: 123379)
+[PASS] test_pauseBlocksSwapsButNotQuotes() (gas: 143350)
+[PASS] test_quoteAllSkipsBrokenSource() (gas: 224047)
+[PASS] test_reentrancyFromSourceBlocked() (gas: 769905)
+[PASS] test_shortChangingRouter_stoppedBySlippageFloor() (gas: 626596)
+[PASS] test_taxedOutput_belowMinimumReverts() (gas: 1058221)
 [PASS] test_zeroFee_nativeOut_noFeeCall() (gas: 238262)
-[PASS] test_zeroFee_treasuryGetsNothing_andNoZeroTransfer() (gas: 696723)
-Suite result: ok. 21 passed; 0 failed; 0 skipped; finished in 19.89s (19.88s CPU time)
+[PASS] test_zeroFee_treasuryGetsNothing_andNoZeroTransfer() (gas: 695844)
+Suite result: ok. 23 passed; 0 failed; 0 skipped; finished in 29.85s (29.84s CPU time)
+
 Ran 3 tests for test/foundry/NodalRouter.t.sol:NodalRouterInvariantTest
 [PASS] invariant_feeWithinCap() (runs: 1000, calls: 100000, reverts: 0)
+
+╭----------+---------------+-------+---------+----------╮
+| Contract | Selector      | Calls | Reverts | Discards |
++=======================================================+
+| Handler  | setFee        | 25103 | 0       | 0        |
+|----------+---------------+-------+---------+----------|
+| Handler  | swapAB        | 24927 | 0       | 0        |
+|----------+---------------+-------+---------+----------|
+| Handler  | swapNativeIn  | 25093 | 0       | 0        |
+|----------+---------------+-------+---------+----------|
+| Handler  | swapNativeOut | 24877 | 0       | 0        |
+╰----------+---------------+-------+---------+----------╯
+
 [PASS] invariant_routerHoldsNothing() (runs: 1000, calls: 100000, reverts: 0)
+
+╭----------+---------------+-------+---------+----------╮
+| Contract | Selector      | Calls | Reverts | Discards |
++=======================================================+
+| Handler  | setFee        | 25103 | 0       | 0        |
+|----------+---------------+-------+---------+----------|
+| Handler  | swapAB        | 24927 | 0       | 0        |
+|----------+---------------+-------+---------+----------|
+| Handler  | swapNativeIn  | 25093 | 0       | 0        |
+|----------+---------------+-------+---------+----------|
+| Handler  | swapNativeOut | 24877 | 0       | 0        |
+╰----------+---------------+-------+---------+----------╯
+
 [PASS] invariant_treasuryOnlyGetsFees() (runs: 1000, calls: 100000, reverts: 0)
-Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 51.95s (78.19s CPU time)
-Ran 2 test suites in 51.95s (71.84s CPU time): 24 tests passed, 0 failed, 0 skipped (24 total tests)
+
+╭----------+---------------+-------+---------+----------╮
+| Contract | Selector      | Calls | Reverts | Discards |
++=======================================================+
+| Handler  | setFee        | 25103 | 0       | 0        |
+|----------+---------------+-------+---------+----------|
+| Handler  | swapAB        | 24927 | 0       | 0        |
+|----------+---------------+-------+---------+----------|
+| Handler  | swapNativeIn  | 25093 | 0       | 0        |
+|----------+---------------+-------+---------+----------|
+| Handler  | swapNativeOut | 24877 | 0       | 0        |
+╰----------+---------------+-------+---------+----------╯
+
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 68.54s (105.25s CPU time)
+
+Ran 2 test suites in 68.56s (98.39s CPU time): 26 tests passed, 0 failed, 0 skipped (26 total tests)

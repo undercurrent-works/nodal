@@ -27,7 +27,7 @@ const env = (typeof import.meta !== "undefined" && import.meta.env) || {};
 const CFG = {
   chainId: Number(env.VITE_CHAIN_ID || 1404),
   rpc: env.VITE_RPC_URL || null, // local testing override; otherwise the live list (rpcRegistry.js)
-  router: env.VITE_NODAL_ROUTER || "0x085f21378683Ca64425c39d751ce44DDe890137D",
+  router: env.VITE_NODAL_ROUTER || "0xA94718d1C312DC741f2D6eEb27eC037615439662",
   wbdag: env.VITE_WBDAG || "0x62ba5c4F067989a7f6644488C875bEa69Bfa1FBA",
   explorer: env.VITE_EXPLORER || "https://explorer.east.bdag-us.org",
 };
@@ -237,8 +237,8 @@ export function loadLiveTokens() {
 }
 
 // Recent swaps through NodalRouter, newest first, read from the chain's SwapExecuted events. Includes the first
-// router (retired 22 Dec 2026), so the history carries over.
-const OLD_ROUTERS = ["0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672"];
+// routers (retired 22 and 27 Dec 2026), so the history carries over.
+const OLD_ROUTERS = ["0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672", "0x085f21378683Ca64425c39d751ce44DDe890137D"];
 const SWAP_EVENT = new Interface([
   "event SwapExecuted(address indexed user, bytes32 indexed sourceId, address tokenIn, address tokenOut, uint256 amountIn, uint256 grossAmountOut, uint256 fee, uint256 netAmountOut)",
 ]);
@@ -636,7 +636,7 @@ export default function LiveSwap({ wallet }) {
   if (loadErr) blocker = loadErr;
   else if (status.paused) blocker = "Nodal is paused right now";
   else if (!toToken) blocker = "Choose a token to receive";
-  else if (tokCheck && tokCheck.state === "ok" && tokCheck.taxed) blocker = `${tokCheck.sym} has a transfer tax, so Nodal can't trade it`;
+  else if (tokCheck && tokCheck.state === "ok" && tokCheck.taxed) blocker = `${tokCheck.sym} has a transfer tax, so Nodal doesn't trade it`;
   else if (!amount || !(Number(amount) > 0)) blocker = "Enter an amount";
   else if (quoteErr) blocker = quoteErr;
   else if (quoting || !quote) blocker = "Getting quote…";

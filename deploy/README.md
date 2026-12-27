@@ -1,5 +1,7 @@
 # Deploying the router with two DEXes
 
+Deployed on 27 Dec 2026: router `0xA94718d1C312DC741f2D6eEb27eC037615439662`, DAGX adapter `0xf32dAfdDab9D3aaf59DBD92b32CcB1da564aeDf2`.
+
 `NodalSetup1404` does the whole deployment in one transaction: the DAGX adapter, the new NodalRouter, both sources
 (Reef and DAGX), wrapped BDAG, the beta limits (1,000,000 BDAG and 1,000,000 NOCAP a trade), and the hand-over to the
 2-of-3 multisig. The routing fee starts at 0%. If any check fails, the transaction fails and nothing is deployed.

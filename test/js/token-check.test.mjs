@@ -75,3 +75,15 @@ test("a transfer tax is marked, an odd-scale value isn't blocked", async () => {
   assert.equal(r.taxed, true); assert.equal(worstOf(r.items), "bad"); assert.ok(has(r, "bad", /can't trade/));
   assert.equal((await run(STD, chain())).taxed, false);
 });
+test("verified on either explorer counts; 'not verified' needs both to say so", async () => {
+  const go = async (one, two) => {
+    globalThis.fetch = async (u) => { const x = String(u); const a = x.includes("/smart-contracts/") ? one : x.includes("/api/evm/address/") ? two : null; return a === "down" ? new Response("", { status: 500 }) : a ? new Response(JSON.stringify(a)) : new Response("", { status: 404 }); };
+    const r = await runTokenCheck({ token: { address: T }, ro: chain(), rpcUrls: [], dexes: [], wbdag: null });
+    return r.items.find((x) => /ource code/.test(x[1]));
+  };
+  const no = { is_verified: false }, two = (v) => ({ contract: { verified: v } });
+  assert.deepEqual(await go(no, two({ abi: STD })), ["ok", "Source code verified"]);
+  assert.deepEqual(await go("down", two({ abi: JSON.stringify(STD) })), ["ok", "Source code verified"]);
+  assert.equal((await go(no, two(null)))[0], "bad");
+  assert.equal((await go(no, "down"))[0], "na"); assert.equal((await go("down", two(null)))[0], "na"); assert.equal((await go(no, two({ abi: "{broken" })))[0], "na");
+});
