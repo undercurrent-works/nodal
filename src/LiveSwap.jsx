@@ -3,6 +3,7 @@ import { BrowserProvider, Contract, Interface, JsonRpcProvider, ZeroAddress, dec
 import "./approvals.js"; // sets window.UWApprovals: the shared "Your approvals" check used on Reef, Nodal and Handshake
 import { getReadRpcs } from "./rpcRegistry.js";
 import { tokenCheckFor, worstOf, taxCheck, isTaxed } from "./tokenCheck.js";
+import { loadOffers, offersFor, betterBy, pickOffer, offerUrl } from "./handshake.js";
 import TokenPicker from "./TokenPicker.jsx";
 import { ArrowDownUp, AlertTriangle, Loader2, Wallet, Check, ExternalLink } from "lucide-react";
 
@@ -567,6 +568,34 @@ export default function LiveSwap({ wallet }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromKey, toKey, amount, tokens, refreshTick]);
 
+  // Open Handshake offers for this pair, each compared with Reef at the offer's own size. Extra information only: if it
+  // can't be read, nothing is shown and the swap works as before.
+  const [hsRows, setHsRows] = useState([]);
+  useEffect(() => {
+    setHsRows([]);
+    if (!toToken || fromToken.native === toToken.native) return undefined;
+    let live = true, timer = 0;
+    const read = async () => {
+      const ro = await readProvider();
+      const list = offersFor(await loadOffers(ro), { from: fromToken.native ? null : fromToken.address, to: toToken.native ? null : toToken.address, me: address });
+      if (!list.length || !live) return;
+      const router = new Contract(CFG.router, ROUTER_ABI, ro);
+      const path = await findPath(ro, fromToken, toToken);
+      const rows = await Promise.all(list.slice(0, 12).map(async (o) => {
+        const nets = path ? (await router.quoteAll(o.pay, path))[3] : [];
+        const reef = [...nets].reduce((m, n) => (n > m ? n : m), 0n);
+        return { ...o, reef, better: betterBy(o.get, reef) };
+      }));
+      if (live) setHsRows(rows);
+    };
+    const go = (left) => read().catch(() => { if (live && left) timer = setTimeout(() => go(left - 1), 4000); });
+    go(2);
+    return () => { live = false; clearTimeout(timer); };
+  }, [fromKey, toKey, tokens, address, refreshTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  let typedIn = 0n;
+  try { typedIn = amount ? parseUnits(amount, fromToken.decimals) : 0n; } catch { /* the quote says what's wrong */ }
+  const hsOffer = pickOffer(hsRows, { amountIn: typedIn, balance });
+
   // Keep the "quote is N s old" line current while a quote is on screen.
   useEffect(() => {
     if (!quote) return undefined;
@@ -825,11 +854,13 @@ export default function LiveSwap({ wallet }) {
             value={impact === null ? "n/a" : impact < 0.01 ? "< 0.01%" : `${impact.toFixed(2)}%`}
             color={impactLevel === "ok" ? "var(--n-cyan)" : impactLevel === "warn" ? "var(--n-amber)" : "var(--n-red)"}
           />
-          <SourceComparison quote={quote} toToken={toToken} />
+          {!(hsOffer && quote.all.length < 2) && <SourceComparison quote={quote} toToken={toToken} />}
           <QuoteAge quote={quote} nowMs={nowMs} onRefresh={() => setRefreshTick((n) => n + 1)} />
           <ShareLink tokens={tokens} fromToken={fromToken} toToken={toToken} amount={amount} />
         </div>
       )}
+
+      {hsOffer && toToken && <HandshakeOffer offer={hsOffer} fromToken={fromToken} toToken={toToken} typedIn={typedIn} />}
 
       {(impactLevel === "warn" || impactLevel === "high") && !blocker && (
         <p style={{ margin: "10px 0 0", fontSize: 12.5, color: impactLevel === "high" ? "var(--n-red)" : "var(--n-amber)", display: "flex", gap: 6 }}>
@@ -897,6 +928,29 @@ export default function LiveSwap({ wallet }) {
       capNow={capNow}
       recent={recent}
     />
+    </div>
+  );
+}
+
+/* ---------------- A Handshake offer for this pair ---------------- */
+function HandshakeOffer({ offer, fromToken, toToken, typedIn }) {
+  const { better } = offer;
+  const good = better === null || better >= 0.1;
+  const pct = better === null ? "" : `${Math.abs(better).toFixed(1)}%`;
+  const title = better === null ? "A Handshake offer can fill this" : good ? `A Handshake offer gives you ${pct} more` : better > -0.1 ? "A Handshake offer gives you about the same" : `A Handshake offer gives you ${pct} less`;
+  const pay = `${fmtUnits(offer.pay, fromToken.decimals)} ${fromToken.symbol}`, get = `${fmtUnits(offer.get, toToken.decimals)} ${toToken.symbol}`;
+  return (
+    <div data-testid="hs-offer" data-good={good} style={{ marginTop: 12, border: `1px solid ${good ? "color-mix(in srgb, var(--n-cyan) 45%, transparent)" : "color-mix(in srgb, var(--n-white-ov) 10%, transparent)"}`, background: good ? "color-mix(in srgb, var(--n-cyan) 7%, transparent)" : "var(--n-surface0)", borderRadius: 12, padding: "12px 14px", fontSize: 13, lineHeight: 1.55, color: "var(--n-muted)" }}>
+      <b style={{ display: "block", fontSize: 14, color: good ? "var(--n-cyan)" : "var(--n-ink)" }}>{title}</b>
+      <span>
+        You pay <b style={{ color: "var(--n-ink)" }}>{pay}</b> and get <b style={{ color: "var(--n-ink)" }}>{get}</b> after fees.{" "}
+        {better === null ? "Reef can't fill that size." : `Reef gives ${fmtUnits(offer.reef, toToken.decimals)} for the same amount.`}{" "}
+        An offer is filled in full, not in part{typedIn > offer.pay ? ", so you'd swap the rest here" : ""}.
+      </span>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px", marginTop: 8 }}>
+        <a href={offerUrl(offer.id)} target="_blank" rel="noopener" style={{ color: "var(--n-cyan)", fontWeight: 700, textDecoration: "none" }}>See offer #{offer.id} on Handshake ↗</a>
+        <span style={{ fontSize: 12, color: "var(--n-dim2)" }}>Built by the same team as Nodal.</span>
+      </div>
     </div>
   );
 }
@@ -1042,12 +1096,12 @@ function RouteDetails({ quote, quoting, fromToken, toToken, tokens, feeBps, capN
               ))}
             </div>
             {quote.all.length === 1 && (
-              <p style={note}>Only one source is live today ({quote.all[0].name}, built by the same team as Nodal), so there is nothing to compare yet. Every new DEX that is added appears here automatically.</p>
+              <p style={note}>Only one DEX is live today ({quote.all[0].name}, built by the same team as Nodal). Nodal also looks for open Handshake offers for your pair and shows one when it's worth a look. Every new DEX that is added appears here automatically.</p>
             )}
           </>
         ) : (
           <p style={{ ...note, marginTop: 0 }}>
-            {quoting ? "Asking every source for a quote…" : "Enter an amount and Nodal asks every registered source for a quote, then routes your trade through the one that pays you the most. Today that's one source: Reef."}
+            {quoting ? "Asking every source for a quote…" : "Enter an amount and Nodal asks every registered source for a quote, then routes your trade through the one that pays you the most. Today that's one DEX, Reef, plus any open Handshake offer for the pair."}
           </p>
         )}
       </div>
