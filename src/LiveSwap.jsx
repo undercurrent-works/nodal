@@ -41,6 +41,7 @@ const DEADLINE_SECS = 1200;
 const WARN_IMPACT = 3;
 const HIGH_IMPACT = 10;
 const MAX_IMPACT = 30;
+const REFRESH_EVERY_S = 20;
 const SLIPPAGE_PRESETS = [50, 100, 300]; // basis points
 
 const ROUTER_ABI = [
@@ -478,10 +479,18 @@ export default function LiveSwap({ wallet }) {
   }, [tokens, refreshRecent]);
 
   // Quote (debounced) whenever inputs change.
+  // A quiet run is the timer's: the inputs are the same, so the old quote stays on screen until the new one is in.
+  const quiet = useRef(false);
+  const lastInputs = useRef("");
   useEffect(() => {
-    setQuote(null);
-    setQuoteErr("");
-    setImpactArmed(false);
+    const inputs = `${fromKey}|${toKey}|${amount}`;
+    const q = (quiet.current = quiet.current && lastInputs.current === inputs);
+    lastInputs.current = inputs;
+    if (!q) {
+      setQuote(null);
+      setQuoteErr("");
+      setImpactArmed(false);
+    }
     if (!toToken || !amount || !(Number(amount) > 0)) return;
     if (tokenKey(fromToken) === tokenKey(toToken)) {
       setQuoteErr("Choose two different tokens.");
@@ -496,7 +505,7 @@ export default function LiveSwap({ wallet }) {
     }
     const my = ++quoteSeq.current;
     const t = setTimeout(async () => {
-      setQuoting(true);
+      if (!q) setQuoting(true);
       const quoteStarted = Date.now();
       try {
         const ro = await readProvider();
@@ -504,6 +513,7 @@ export default function LiveSwap({ wallet }) {
         const path = await findPath(ro, fromToken, toToken);
         if (my !== quoteSeq.current) return;
         if (!path) {
+          setQuote(null);
           setQuoteErr(`No pool exists for ${fromToken.symbol} → ${toToken.symbol} yet.`);
           return;
         }
@@ -528,6 +538,7 @@ export default function LiveSwap({ wallet }) {
         }
         all.sort((x, y) => (y.net > x.net ? 1 : y.net < x.net ? -1 : 0));
         if (!all.length) {
+          setQuote(null);
           setQuoteErr("No active source can fill this trade right now (not enough liquidity for that size).");
           return;
         }
@@ -558,12 +569,12 @@ export default function LiveSwap({ wallet }) {
         const bdagOut = toToken.native || lc(toToken.address) === lc(CFG.wbdag) ? best.gross : 0n;
         setQuote({ path, amountIn, best, all, impactPct, cap, bdagCap, bdagOut, quotedAt: Date.now(), tookMs: Date.now() - quoteStarted });
       } catch (e) {
-        if (my === quoteSeq.current) setQuoteErr(friendlyError(e));
+        if (my === quoteSeq.current && !q) setQuoteErr(friendlyError(e)); // a quiet run keeps the old quote, whose age shows
         resetReadProvider();
       } finally {
         if (my === quoteSeq.current) setQuoting(false);
       }
-    }, 400);
+    }, q ? 0 : 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromKey, toKey, amount, tokens, refreshTick]);
@@ -572,13 +583,15 @@ export default function LiveSwap({ wallet }) {
   // can't be read, nothing is shown and the swap works as before.
   const [hsRows, setHsRows] = useState([]);
   useEffect(() => {
-    setHsRows([]);
+    if (!quiet.current) setHsRows([]);
+    quiet.current = false;
     if (!toToken || fromToken.native === toToken.native) return undefined;
     let live = true, timer = 0;
     const read = async () => {
       const ro = await readProvider();
       const list = offersFor(await loadOffers(ro), { from: fromToken.native ? null : fromToken.address, to: toToken.native ? null : toToken.address, me: address });
-      if (!list.length || !live) return;
+      if (!live) return;
+      if (!list.length) { setHsRows([]); return; } // the offer that was here is filled or gone
       const router = new Contract(CFG.router, ROUTER_ABI, ro);
       const path = await findPath(ro, fromToken, toToken);
       const rows = await Promise.all(list.slice(0, 12).map(async (o) => {
@@ -596,11 +609,22 @@ export default function LiveSwap({ wallet }) {
   try { typedIn = amount ? parseUnits(amount, fromToken.decimals) : 0n; } catch { /* the quote says what's wrong */ }
   const hsOffer = pickOffer(hsRows, { amountIn: typedIn, balance });
 
-  // Keep the "quote is N s old" line current while a quote is on screen.
+  // Once a second while a quote is on screen: its age, and a new quote every REFRESH_EVERY_S. Not in a hidden tab, not
+  // while the wallet is open, and not between the two taps of "swap anyway", so the numbers you confirm stay put.
+  const hold = useRef(false);
+  const lastTry = useRef(0);
+  hold.current = stage === "approving" || stage === "swapping" || impactArmed || riskArmed;
   useEffect(() => {
     if (!quote) return undefined;
     setNowMs(Date.now());
-    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNowMs(t);
+      if (document.hidden || hold.current || t - quote.quotedAt < REFRESH_EVERY_S * 1000 || t - lastTry.current < REFRESH_EVERY_S * 1000) return;
+      lastTry.current = t;
+      quiet.current = true;
+      setRefreshTick((n) => n + 1);
+    }, 1000);
     return () => clearInterval(id);
   }, [quote]);
 
@@ -1198,9 +1222,9 @@ export function SourceComparison({ quote, toToken }) {
   );
 }
 
-// How old the quote is, and a Refresh button. Quotes only update when the inputs change, so say so
+// How old the quote is, and a Refresh button. Quotes update by themselves every REFRESH_EVERY_S; if that fails, say so
 // plainly once one gets old; the minimum-received setting still protects the trade either way.
-const STALE_AFTER_S = 30;
+const STALE_AFTER_S = 45;
 const SLOW_QUOTE_MS = 4000;
 export function QuoteAge({ quote, nowMs, onRefresh }) {
   const ageS = Math.max(0, Math.round((nowMs - quote.quotedAt) / 1000));
@@ -1211,7 +1235,7 @@ export function QuoteAge({ quote, nowMs, onRefresh }) {
     <div data-testid="quote-age" style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 2 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, fontSize: 12, color }}>
         <span>
-          {stale ? `This quote is ${ageS} s old. Refresh it before you confirm.` : ageS < 2 ? "Quote just updated" : `Quote taken ${ageS} s ago`}
+          {stale ? `This quote is ${ageS} s old. Refresh it before you confirm.` : ageS < 2 ? "Quote just updated" : `Updated ${ageS} s ago, refreshes by itself`}
         </span>
         <button
           type="button"
