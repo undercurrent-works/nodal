@@ -1,6 +1,6 @@
 # Nodal
 
-> Swap aggregator for BlockDAG (chain 1404). Nodal asks every liquidity source registered with its router for a quote and sends each swap through the one that pays out the most, in one transaction. Non-custodial: tokens never rest in the router between trades. Routing fee: 0% while Reef is the only source (capped at 1% in the contract). Public beta: not independently audited, with a limit of 1,000,000 BDAG per trade.
+> Swap aggregator for BlockDAG (chain 1404). Nodal asks every liquidity source registered with its router for a quote and sends each swap through the one that pays out the most, in one transaction. For a token against BDAG it also shows an open Handshake offer when one covers the pair, compared with Reef at the same size. Non-custodial: tokens never rest in the router between trades. Routing fee: 0% while Reef is the only source (capped at 1% in the contract). Public beta: not independently audited, with a limit of 1,000,000 BDAG per trade.
 
 Built by Undercurrent Works, alongside Reef DEX (its first source), Handshake and the Kitchen on chain 1404. Security reports: security@nodaldex.fyi
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useContext, createContext } from "react";
 import { FALLBACK_RPCS, loadRpcRegistry } from "./rpcRegistry.js";
+import { HANDSHAKE } from "./handshake.js";
 import LiveSwap, { loadLiveTokens, loadFeeBps, fmtFeeBps } from "./LiveSwap.jsx";
 import Ticker, { tickerCss } from "./Ticker.jsx";
 import Markets, { marketsCss } from "./Markets.jsx";
@@ -426,9 +427,10 @@ const FAQS = [
   { q: "Which chain does this run on?", a: "BlockDAG mainnet exclusively, chain ID 1404. Two separate networks use this ID in public chain lists, so check which RPC your wallet is on before you sign. The public RPC list in the footer shows the ones Nodal uses." },
   { q: "Does Nodal ever hold my funds?", a: "Not between trades. When you swap, your tokens pass through the NodalRouter contract to the chosen DEX and the proceeds come straight back to your wallet, all inside one transaction. If anything fails, including the price moving past your slippage limit, the whole transaction reverts and nothing moves. For tokens (not BDAG) you first approve NodalRouter for exactly the amount you're swapping, never an unlimited allowance." },
   { q: "What does Nodal charge?", a: "Nothing at the moment. While Reef is the only liquidity source, Nodal's routing fee is 0%, so swapping through Nodal costs the same as swapping on Reef directly (you pay only Reef's 0.30% pool fee). Once a second DEX is live and there are real prices to compare, a small fee may be switched on. It's set in the contract, can never go above 1%, needs 2 of 3 multisig keys to change, and is always shown as its own line before you confirm." },
-  { q: "Which liquidity sources are live right now?", a: "One: Reef, an AMM DEX on chain 1404. Reef is built by the same team as Nodal — we say so up front because Nodal's job is to route you to the best price, and with a single source there is nothing to compare yet. More sources are added, with one on-chain transaction each, as other DEXs launch real liquidity." },
+  { q: "Which liquidity sources are live right now?", a: "One: Reef, an AMM DEX on chain 1404. Reef is built by the same team as Nodal — we say so up front because Nodal's job is to route you to the best price, and with a single DEX there is little to compare yet. Nodal also looks at open offers on Handshake, our peer-to-peer desk, and shows one when it covers your pair, next to Reef's price. Those are filled on Handshake, not through Nodal's router. More sources are added, with one on-chain transaction each, as other DEXs launch real liquidity." },
   { q: "Can I bridge assets in from other chains?", a: "Not yet. There is no official BlockDAG bridge, so nothing can be moved here from another network today. Don't send funds to anyone offering one. We'll announce it here once a real bridge exists and has been audited." },
   { q: "Has this been audited?", a: (<>Not by an independent auditor yet. On 2 October 2026 NodalRouter and its Reef adapter had an AI-assisted security review: read line by line, run through Slither, tested with attacks, and matched to their published source on chain. It found no critical, high or medium issues in Nodal. <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>Read the review</a>. The Slither results and 20 fuzz and invariant tests (100,000+ random trades) are published with the code: <a href="https://github.com/undercurrent-works/nodal/tree/main/security" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>security report on GitHub</a>. That review isn't an audit and can't rule out bugs, so treat Nodal as beta software until an independent audit is done.</>) },
+  { q: "What does this site collect about me?", a: "There are no accounts and no sign-ups, and nothing about you is sent to us. Your browser talks directly to public BlockDAG nodes (the footer lists them) to read the chain and send the transactions you sign. Prices, pool figures and token pictures come from Reef, which we also run, and the list of working nodes from this site. Those requests don't include your wallet address. The token check asks the BlockDAG explorer about the token, and \"Your approvals\" asks it about your wallet, only when you use it. Fonts come from Google Fonts. Each of these services sees a normal web request from your browser, as with any website. A few notes stay in your own browser and nowhere else: that you accepted the terms, your light or dark theme, and how you left the Markets page." },
   { q: "I found a bug or security issue. Where do I report it?", a: "Anything that could put funds at risk: email security@nodaldex.fyi privately, not in a public issue or chat, so it can be fixed (or the router paused) first. Everything else, like wrong numbers or confusing wording, can go to the team or into an issue on the project's GitHub." },
 ];
 
@@ -1127,6 +1129,23 @@ function Sources() {
             </div>
           </div>
         ))}
+      </div>
+
+      <div style={{ marginTop: 28 }}>
+        <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--n-dim2)", fontFamily: "'Space Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+          Also compared
+        </p>
+        <div style={{ border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 12, background: "var(--n-shell)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", padding: "20px 22px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 16, fontWeight: 700, color: "var(--n-ink)" }}>Handshake</span>
+            <span style={{ fontSize: 13, color: "var(--n-muted)" }}>Peer-to-peer offers · since 27 Dec 2026</span>
+          </div>
+          <p style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.6, color: "var(--n-warm)" }}>
+            When someone has an open offer for your pair, the Swap page shows it next to Reef's price for the same amount. An offer is
+            filled in full, on Handshake, and doesn't go through NodalRouter. Handshake is also built by the same team.
+          </p>
+          <div style={{ marginTop: 12, fontSize: 12, lineHeight: 1.8, color: "var(--n-dim2)", fontFamily: "'Space Mono', monospace", wordBreak: "break-all" }}>Handshake contract: {HANDSHAKE}</div>
+        </div>
       </div>
 
       <div style={{ marginTop: 28 }}>
