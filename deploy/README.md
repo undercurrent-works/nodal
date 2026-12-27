@@ -15,7 +15,8 @@ Deployed on 27 Dec 2026: router `0xA94718d1C312DC741f2D6eEb27eC037615439662`, DA
 5. On the deployed contract, read `router` and `dagxAdapter`. Those are the two new addresses.
 
 Afterwards: the site's router address changes, one small trade through each source, then the multisig pauses the old
-router (`pause()` on `0x085f21378683Ca64425c39d751ce44DDe890137D`).
+router (`pause()` on `0x085f21378683Ca64425c39d751ce44DDe890137D`). All done on 27 Dec 2026, and both new contracts are
+verified on explorer.bdagexplorer.com.
 
 ## Turning a source off
 

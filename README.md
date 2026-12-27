@@ -6,14 +6,14 @@ A DEX aggregator for BlockDAG (chain ID 1404). Nodal compares the liquidity sour
 
 - Website: https://nodaldex.fyi
 - Chain: BlockDAG, chain ID `1404` (`0x57c`)
-- Explorer: https://explorer.east.bdag-us.org (NodalRouter's verified source is on explorer.bdagexplorer.com, see below)
+- Explorer: https://explorer.east.bdag-us.org (the verified source of all three Nodal contracts is on https://explorer.bdagexplorer.com, see below)
 
 ## Deployed contracts
 
 | What | Address |
 |---|---|
 | NodalRouter (since 27 Dec 2026) | `0xA94718d1C312DC741f2D6eEb27eC037615439662` |
-| NodalRouter v2 (retired 27 Dec 2026) | `0x085f21378683Ca64425c39d751ce44DDe890137D` |
+| NodalRouter v2 (retired and paused 27 Dec 2026) | `0x085f21378683Ca64425c39d751ce44DDe890137D` |
 | NodalRouter v1 (retired 22 Dec 2026) | `0xA06f8a856896aA1836f04F758C1E5Ac5dbe24672` |
 | Owner: 2-of-3 multisig (Trezor + 2 Ledgers) | `0x4E2401bFD24c66166fABF9Cc5cD5B6B2c5c860fc` |
 | Treasury (fee recipient) | `0x8A8F4E1d70F889C5aA2579E8ff2826e4fE8B2127` |
@@ -132,12 +132,16 @@ Common `MS_SIG` / `MS_ARGS` values:
 - **NodalRouter** (`0xA94718d1C312DC741f2D6eEb27eC037615439662`) and **NodalDagxAdapter** (`0xf32dAfdDab9D3aaf59DBD92b32CcB1da564aeDf2`): the code on chain is identical to what
   `deploy/NodalSetup1404.flat.sol` compiles to (OpenZeppelin 5.0.2 inlined; Solidity 0.8.24, optimizer on / 200 runs, EVM `berlin`), apart from
   the metadata fingerprint and the DAGX router address stored in the adapter. Checked on 27 Dec 2026.
-- **NodalReefAdapter** can't be verified on that explorer yet. Its verifier compares runtime bytecode byte-for-byte
-  and doesn't mask Solidity *immutables*. The adapter stores the Reef router address as an immutable in 8 places.
-  Compiling `verify/NodalReefAdapter.sol` with the same settings gives code identical to the deployed contract once
-  those 8 slots (byte offsets 278, 510, 663, 885, 1012, 1187, 1421, 1498) are masked. Every one of them holds
-  `0xbd6fbA41Ab84292163A599510a12d6Bf8B7CCc76` (Reef's router), and the explorer can read that value directly via the
-  adapter's public `reef()` function.
+  Both are verified on explorer.bdagexplorer.com since the same day.
+- **NodalReefAdapter** (`0x4b60D344eDA7E3D859739B5AbC1176d756E22d56`) is verified there too. The published source is
+  `verify/NodalReefAdapter.sol` with a few extra comment lines at the top. The Reef router address it was deployed with,
+  `0xbd6fbA41Ab84292163A599510a12d6Bf8B7CCc76`, can be read with the adapter's public `reef()` function.
+
+The explorer says "partial match" for these contracts. It normally means that the code matches and only the metadata
+fingerprint at the end of the bytecode differs.
+
+To verify a contract there: single file, Solidity 0.8.24, EVM `berlin`, optimizer on / 200 runs, viaIR off, MIT. If it says
+"no cached deployed bytecode", open the contract's page on the explorer once and try again.
 
 ## Reporting a vulnerability
 
