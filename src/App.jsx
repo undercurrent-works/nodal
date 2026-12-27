@@ -276,9 +276,6 @@ network conditions before signing anything.
 
 8. Severability. If any provision of these terms is found unenforceable, the
 remaining provisions continue in full force.
-
-[Operator legal name, governing law / jurisdiction for disputes, and contact
-details to be added here before this is used for real.]
 `.trim();
 
 function TosGateModal() {
