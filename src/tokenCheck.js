@@ -7,6 +7,8 @@ import { isRevert } from "./sources.js";
 
 const REEF_PAIR_API = "https://reefdex.fyi/api/v1/pairs/"; // CORS open; 404 = no BDAG pool on Reef
 const EXPLORER_API = "https://explorer.east.bdag-us.org/api/v2";
+// The chain has two explorers, and a contract is often verified on only one of them.
+const EXPLORER_2_API = "https://explorer.bdagexplorer.com/api/evm/address/";
 
 const KITCHEN_FACTORIES = [
   { addr: "0xF30f5E4f46AcAE803815B82CfEC5CD8Fc77eF394", name: "The Kitchen v2" },
@@ -159,6 +161,26 @@ export async function taxCheck(ro, a) {
   return hit;
 }
 
+// { is_verified, abi } from the first explorer that has the source. "Not verified" only when both were read and neither has
+// it; undefined when that couldn't be established.
+async function sourceOf(a) {
+  const url = `${EXPLORER_API}/smart-contracts/${a}`;
+  const one = await getJsonT(url, 10000).catch(() => getJsonT(url, 15000)).catch(() => undefined);
+  if (one && one.is_verified) return one;
+  const two = await getJsonT(EXPLORER_2_API + a.toLowerCase(), 10000).catch(() => undefined);
+  const v = two && two.contract && two.contract.verified;
+  if (v) {
+    try {
+      const abi = typeof v.abi === "string" ? JSON.parse(v.abi) : v.abi;
+      if (Array.isArray(abi)) return { is_verified: true, abi };
+    } catch {
+      /* unreadable: treated as "couldn't check" */
+    }
+    return undefined;
+  }
+  return one === undefined || two === undefined ? undefined : { is_verified: false };
+}
+
 /** Returns { items: [[status, text]], partial } where status is ok | warn | bad | na (couldn't check) | info. */
 // Pool data: Reef's full pairs list first (fast, cached, same fields), then the single-pool endpoint
 // (slow on a cold start). null = no BDAG pool on Reef; undefined = couldn't check.
@@ -179,7 +201,7 @@ export async function runTokenCheck({ token, ro, rpcUrls, dexes = [], wbdag, loa
   const al = a.toLowerCase();
   const [pool, sc, tax] = await Promise.all([
     reefPool(al, loadPairs),
-    getJsonT(`${EXPLORER_API}/smart-contracts/${a}`, 10000).catch(() => getJsonT(`${EXPLORER_API}/smart-contracts/${a}`, 15000)).catch(() => undefined),
+    sourceOf(a),
     taxCheck(ro, al).catch(() => undefined),
   ]);
   let kitchen = null;
@@ -202,7 +224,7 @@ export async function runTokenCheck({ token, ro, rpcUrls, dexes = [], wbdag, loa
     items.push(["ok", `Made by ${kitchen.name}: standard verified token code`]);
     items.push(["ok", "No mint, pause, blocklist or fee functions"]);
   } else if (verified === null) {
-    items.push(["na", "Source code: the explorer didn't answer"]);
+    items.push(["na", "Source code: couldn't check just now"]);
   } else if (!verified) {
     items.push(["bad", "Source code not verified: nobody can check what it does"]);
   } else {
