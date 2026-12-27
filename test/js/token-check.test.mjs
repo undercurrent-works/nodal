@@ -30,7 +30,7 @@ const run = (abi, ro, { explorerDown = false } = {}) => {
   globalThis.fetch = async (u) => String(u).includes("/smart-contracts/")
     ? new Response(JSON.stringify({ is_verified: true, abi }), { status: explorerDown ? 500 : 200 })
     : new Response("null", { status: 404 });
-  return runTokenCheck({ token: { address: T }, ro, rpcUrls: [], factory: null, wbdag: null });
+  return runTokenCheck({ token: { address: T }, ro, rpcUrls: [], dexes: [], wbdag: null });
 };
 const has = (r, st, re) => r.items.some((x) => x[0] === st && re.test(x[1]));
 

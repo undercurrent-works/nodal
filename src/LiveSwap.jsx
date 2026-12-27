@@ -1,17 +1,18 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { BrowserProvider, Contract, Interface, JsonRpcProvider, ZeroAddress, decodeBytes32String, formatUnits, getAddress, parseUnits } from "ethers";
+import { BrowserProvider, Contract, Interface, JsonRpcProvider, ZeroAddress, decodeBytes32String, encodeBytes32String, formatUnits, getAddress, parseUnits } from "ethers";
 import "./approvals.js"; // sets window.UWApprovals: the shared "Your approvals" check used on Reef, Nodal and Handshake
 import { getReadRpcs } from "./rpcRegistry.js";
 import { tokenCheckFor, worstOf, taxCheck, isTaxed } from "./tokenCheck.js";
 import { loadOffers, offersFor, betterBy, pickOffer, offerUrl } from "./handshake.js";
+import { activeDexes, findPaths, quoteRoutes, isRevert, DEXES } from "./sources.js";
 import TokenPicker from "./TokenPicker.jsx";
 import { ArrowDownUp, AlertTriangle, Loader2, Wallet, Check, ExternalLink } from "lucide-react";
 
 /* ---------------------------------------------------------------------------
  * Live swap: real quotes and real trades through NodalRouter on chain 1404.
  *
- * Flow: pick tokens → find a route in Reef's pools (direct pair, else via
- * WBDAG) → NodalRouter.quoteAll ranks every registered source by net output
+ * Flow: pick tokens → find the routes on each active DEX (direct pool, or two
+ * through WBDAG; see sources.js) → NodalRouter.quoteAll ranks every registered source by net output
  * (after Nodal's fee) → user signs approve (ERC20 in only) + swap.
  *
  * Safety rails mirrored from the contract so users see problems before they
@@ -27,9 +28,6 @@ const CFG = {
   chainId: Number(env.VITE_CHAIN_ID || 1404),
   rpc: env.VITE_RPC_URL || null, // local testing override; otherwise the live list (rpcRegistry.js)
   router: env.VITE_NODAL_ROUTER || "0x085f21378683Ca64425c39d751ce44DDe890137D",
-  // Token discovery and path finding use Reef's factory, since Reef is the live source.
-  // When a second DEX is registered, extend discovery to its factory too.
-  factory: env.VITE_REEF_FACTORY || "0x9603042044b6B1A1637c508F731ba01219142239",
   wbdag: env.VITE_WBDAG || "0x62ba5c4F067989a7f6644488C875bEa69Bfa1FBA",
   explorer: env.VITE_EXPLORER || "https://explorer.east.bdag-us.org",
 };
@@ -45,6 +43,8 @@ const REFRESH_EVERY_S = 20;
 const SLIPPAGE_PRESETS = [50, 100, 300]; // basis points
 
 const ROUTER_ABI = [
+  "function allSourceIds() view returns (bytes32[])",
+  "function quote(bytes32 sourceId, uint256 amountIn, address[] path) view returns (uint256 grossOut, uint256 fee, uint256 netOut)",
   "function quoteAll(uint256 amountIn, address[] path) view returns (bytes32[] ids, uint256[] grossOuts, uint256[] fees, uint256[] netOuts)",
   "function sources(bytes32) view returns (address router, string name, bool active)",
   "function paused() view returns (bool)",
@@ -63,7 +63,6 @@ const ERC20_ABI = [
   "function approve(address,uint256) returns (bool)",
 ];
 const FACTORY_ABI = [
-  "function getPair(address,address) view returns (address)",
   "function allPairsLength() view returns (uint256)",
   "function allPairs(uint256) view returns (address)",
 ];
@@ -153,37 +152,30 @@ function friendlyError(e) {
   return m.length > 180 ? m.slice(0, 180) + "…" : m;
 }
 
-async function findPath(ro, a, b) {
-  const factory = new Contract(CFG.factory, FACTORY_ABI, ro);
-  const wa = wrapped(a);
-  const wb = wrapped(b);
-  if (lc(wa) === lc(wb)) return null;
-  const direct = await factory.getPair(wa, wb);
-  if (direct !== ZeroAddress) return [wa, wb];
-  if (lc(wa) === lc(CFG.wbdag) || lc(wb) === lc(CFG.wbdag)) return null;
-  const [p1, p2] = await Promise.all([factory.getPair(wa, CFG.wbdag), factory.getPair(CFG.wbdag, wb)]);
-  if (p1 !== ZeroAddress && p2 !== ZeroAddress) return [wa, CFG.wbdag, wb];
-  return null;
+// Active DEXes, read from the router once per visit.
+let _dexes = null;
+export function loadDexes(ro) {
+  if (!_dexes) _dexes = activeDexes(ro, CFG.router).catch((e) => { _dexes = null; throw e; });
+  return _dexes;
 }
-
-// Reef pools that Reef's own site hides (pair index 1 is the BDAG/CTEST test pool), so their
-// tokens aren't listed here either. Display-only: the pool still exists and routes by address.
-const HIDDEN_PAIR_INDEXES = new Set([1]);
+const routes = async (ro, a, b) => findPaths(ro, await loadDexes(ro), wrapped(a), wrapped(b), CFG.wbdag);
 
 async function discoverTokens(ro) {
-  const factory = new Contract(CFG.factory, FACTORY_ABI, ro);
-  const n = Number(await factory.allPairsLength());
-  const pairs = await Promise.all(Array.from({ length: Math.min(n, 200) }, (_, i) => factory.allPairs(i)));
   const addrs = new Set();
-  await Promise.all(
-    pairs.map(async (p, idx) => {
-      if (HIDDEN_PAIR_INDEXES.has(idx)) return;
-      const c = new Contract(p, PAIR_ABI, ro);
-      const [t0, t1] = await Promise.all([c.token0(), c.token1()]);
-      addrs.add(lc(t0));
-      addrs.add(lc(t1));
-    })
-  );
+  await Promise.all((await loadDexes(ro)).map(async (d) => {
+    const factory = new Contract(d.factory, FACTORY_ABI, ro);
+    const n = Number(await factory.allPairsLength());
+    const pairs = await Promise.all(Array.from({ length: Math.min(n, 200) }, (_, i) => factory.allPairs(i)));
+    await Promise.all(
+      pairs.map(async (p, idx) => {
+        if (d.hide.has(idx)) return;
+        const c = new Contract(p, PAIR_ABI, ro);
+        const [t0, t1] = await Promise.all([c.token0(), c.token1()]);
+        addrs.add(lc(t0));
+        addrs.add(lc(t1));
+      })
+    );
+  }));
   addrs.delete(lc(CFG.wbdag)); // shown as native BDAG instead
   // A token without a name or decimals gets a stand-in. A node that doesn't answer is asked once more, and then the token
   // is left out: guessing 18 decimals would show, and trade, the wrong amount.
@@ -191,8 +183,7 @@ async function discoverTokens(ro) {
     try {
       return await fn();
     } catch (e) {
-      // ethers reports a node's own error ("busy", "rate limited") as CALL_EXCEPTION too, so look for a real revert.
-      if (e && (e.code === "BAD_DATA" || (e.code === "CALL_EXCEPTION" && /revert/i.test(e.info?.error?.message || "")))) return standIn;
+      if ((e && e.code === "BAD_DATA") || isRevert(e)) return standIn;
       if (!again) throw e;
       await new Promise((r) => setTimeout(r, 600));
       return read(fn, standIn, false);
@@ -349,6 +340,7 @@ export default function LiveSwap({ wallet }) {
   const [tokCheck, setTokCheck] = useState(null); // { key, sym, buying, address, state: loading|ok|error, items }
   const [riskArmed, setRiskArmed] = useState(false);
   const [capNow, setCapNow] = useState(null); // beta limit for the token being paid
+  const [dexes, setDexes] = useState([DEXES[0]]); // the ones that are switched on
   const [recent, setRecent] = useState({ state: "loading", items: [] });
 
   const quoteSeq = useRef(0);
@@ -369,7 +361,7 @@ export default function LiveSwap({ wallet }) {
     (async () => {
       const ro = await readProvider();
       const rpcUrls = CFG.rpc ? [CFG.rpc] : await getReadRpcs();
-      return tokenCheckFor({ token: t, ro, rpcUrls, factory: CFG.factory, wbdag: CFG.wbdag, loadPairs: loadReefPairs });
+      return tokenCheckFor({ token: t, ro, rpcUrls, dexes: await loadDexes(ro), wbdag: CFG.wbdag, loadPairs: loadReefPairs });
     })()
       .then((r) => live && setTokCheck({ key: checkKey, sym: t.symbol, buying, address: t.address, state: "ok", items: r.items, taxed: r.taxed }))
       .catch(() => live && setTokCheck({ key: checkKey, sym: t.symbol, buying, address: t.address, state: "error", items: [] }));
@@ -401,6 +393,7 @@ export default function LiveSwap({ wallet }) {
         const [list, paused, feeBps] = await Promise.all([loadLiveTokens(), router.paused(), router.feeBps()]);
         if (!alive) return;
         setTokens(list);
+        loadDexes(ro).then((d) => alive && setDexes(d)).catch(() => {});
         setStatus({ paused, feeBps: Number(feeBps) });
         const sh = initialShare.current;
         const sf = sh.from ? resolveToken(list, sh.from) : null;
@@ -510,33 +503,27 @@ export default function LiveSwap({ wallet }) {
       try {
         const ro = await readProvider();
         const router = new Contract(CFG.router, ROUTER_ABI, ro);
-        const path = await findPath(ro, fromToken, toToken);
+        const paths = await routes(ro, fromToken, toToken);
         if (my !== quoteSeq.current) return;
-        if (!path) {
+        if (!paths.length) {
           setQuote(null);
           setQuoteErr(`No pool exists for ${fromToken.symbol} → ${toToken.symbol} yet.`);
           return;
         }
         // Wrapped BDAG counts as BDAG for the beta limit (ReefGuard, 22 Dec 2026).
         const capKey = fromToken.native || lc(fromToken.address) === lc(CFG.wbdag) ? ZeroAddress : fromToken.address;
-        const [res, cap, paused, bdagCap] = await Promise.all([router.quoteAll(amountIn, path), router.maxAmountIn(capKey), router.paused(), router.maxAmountIn(ZeroAddress)]);
+        const [found, cap, paused, bdagCap] = await Promise.all([quoteRoutes(router, amountIn, paths), router.maxAmountIn(capKey), router.paused(), router.maxAmountIn(ZeroAddress)]);
         if (my !== quoteSeq.current) return;
-        const [ids, grossOuts, fees, netOuts] = res;
-        const all = [];
-        for (let i = 0; i < ids.length; i++) {
-          if (netOuts[i] > 0n) {
-            if (!sourceNames.current[ids[i]]) {
-              try {
-                const s = await router.sources(ids[i]);
-                sourceNames.current[ids[i]] = s.name || decodeBytes32String(ids[i]);
-              } catch {
-                sourceNames.current[ids[i]] = ids[i].slice(0, 10);
-              }
-            }
-            all.push({ id: ids[i], name: sourceNames.current[ids[i]], gross: grossOuts[i], fee: fees[i], net: netOuts[i] });
+        await Promise.all(found.map(async ({ id }) => {
+          if (sourceNames.current[id]) return;
+          try {
+            const s = await router.sources(id);
+            sourceNames.current[id] = s.name || decodeBytes32String(id);
+          } catch {
+            sourceNames.current[id] = id.slice(0, 10);
           }
-        }
-        all.sort((x, y) => (y.net > x.net ? 1 : y.net < x.net ? -1 : 0));
+        }));
+        const all = found.map((x) => ({ ...x, name: sourceNames.current[x.id] }));
         if (!all.length) {
           setQuote(null);
           setQuoteErr("No active source can fill this trade right now (not enough liquidity for that size).");
@@ -554,9 +541,7 @@ export default function LiveSwap({ wallet }) {
         }
         if (ref === 0n) impactPct = 0;
         else {
-          const r = await router.quoteAll(ref, path);
-          const idx = r[0].findIndex((x) => x === best.id);
-          const refGross = idx >= 0 ? r[1][idx] : 0n;
+          const refGross = await router.quote(best.id, ref, best.path).then((r) => r[0]).catch(() => 0n);
           if (refGross > 0n) {
             const ratio = (best.gross * ref * 1000000000n) / (refGross * amountIn);
             const diff = 1000000000n - ratio;
@@ -567,7 +552,7 @@ export default function LiveSwap({ wallet }) {
         setStatus((s) => ({ ...s, paused }));
         // BDAG paid out also counts against the BDAG limit.
         const bdagOut = toToken.native || lc(toToken.address) === lc(CFG.wbdag) ? best.gross : 0n;
-        setQuote({ path, amountIn, best, all, impactPct, cap, bdagCap, bdagOut, quotedAt: Date.now(), tookMs: Date.now() - quoteStarted });
+        setQuote({ path: best.path, amountIn, best, all, impactPct, cap, bdagCap, bdagOut, quotedAt: Date.now(), tookMs: Date.now() - quoteStarted });
       } catch (e) {
         if (my === quoteSeq.current && !q) setQuoteErr(friendlyError(e)); // a quiet run keeps the old quote, whose age shows
         resetReadProvider();
@@ -593,11 +578,11 @@ export default function LiveSwap({ wallet }) {
       if (!live) return;
       if (!list.length) { setHsRows([]); return; } // the offer that was here is filled or gone
       const router = new Contract(CFG.router, ROUTER_ABI, ro);
-      const path = await findPath(ro, fromToken, toToken);
+      const paths = await routes(ro, fromToken, toToken);
       const rows = await Promise.all(list.slice(0, 12).map(async (o) => {
-        const nets = path ? (await router.quoteAll(o.pay, path))[3] : [];
-        const reef = [...nets].reduce((m, n) => (n > m ? n : m), 0n);
-        return { ...o, reef, better: betterBy(o.get, reef) };
+        const top = (await quoteRoutes(router, o.pay, paths))[0]; // the best a DEX pays for the same amount
+        const swap = top ? top.net : 0n;
+        return { ...o, swap, better: betterBy(o.get, swap) };
       }));
       if (live) setHsRows(rows);
     };
@@ -950,6 +935,7 @@ export default function LiveSwap({ wallet }) {
       tokens={tokens}
       feeBps={status.feeBps}
       capNow={capNow}
+      dexes={dexes}
       recent={recent}
     />
     </div>
@@ -968,7 +954,7 @@ function HandshakeOffer({ offer, fromToken, toToken, typedIn }) {
       <b style={{ display: "block", fontSize: 14, color: good ? "var(--n-cyan)" : "var(--n-ink)" }}>{title}</b>
       <span>
         You pay <b style={{ color: "var(--n-ink)" }}>{pay}</b> and get <b style={{ color: "var(--n-ink)" }}>{get}</b> after fees.{" "}
-        {better === null ? "Reef can't fill that size." : `Reef gives ${fmtUnits(offer.reef, toToken.decimals)} for the same amount.`}{" "}
+        {better === null ? "No DEX can fill that size." : `A swap here gives ${fmtUnits(offer.swap, toToken.decimals)} for the same amount.`}{" "}
         An offer is filled in full, not in part{typedIn > offer.pay ? ", so you'd swap the rest here" : ""}.
       </span>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px", marginTop: 8 }}>
@@ -981,7 +967,8 @@ function HandshakeOffer({ offer, fromToken, toToken, typedIn }) {
 
 /* ---------------- Route details (right-hand panel) ---------------- */
 
-const POOL_FEE_PCT = 0.3; // Reef: 0.30% per pool hop, already reflected in its quote
+const POOL_FEE_PCT = 0.3; // Reef and DAGX: 0.30% per pool, already in the quote
+const DAGX_ID = encodeBytes32String("dagx");
 
 /* ---------------- Pre-sign token check (display) ---------------- */
 const CHECK_ICON = { ok: "✓", warn: "!", bad: "✕", na: "–", info: "i" };
@@ -1092,7 +1079,7 @@ function TokenFacts({ fromToken, toToken, card, h, note }) {
   );
 }
 
-function RouteDetails({ quote, quoting, fromToken, toToken, tokens, feeBps, capNow, recent }) {
+function RouteDetails({ quote, quoting, fromToken, toToken, tokens, feeBps, capNow, dexes, recent }) {
   const card = { background: "var(--n-surface)", border: "1px solid color-mix(in srgb, var(--n-white-ov) 8%, transparent)", borderRadius: 16, padding: "20px 22px" };
   const h = { margin: "0 0 10px", fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: 13, letterSpacing: 0.4, color: "var(--n-muted)", textTransform: "uppercase" };
   const note = { margin: "8px 0 0", fontSize: 12, lineHeight: 1.55, color: "var(--n-dim2)" };
@@ -1120,12 +1107,15 @@ function RouteDetails({ quote, quoting, fromToken, toToken, tokens, feeBps, capN
               ))}
             </div>
             {quote.all.length === 1 && (
-              <p style={note}>Only one DEX is live today ({quote.all[0].name}, built by the same team as Nodal). Nodal also looks for open Handshake offers for your pair and shows one when it's worth a look. Every new DEX that is added appears here automatically.</p>
+              <p style={note}>{dexes.length > 1 ? `Only ${quote.all[0].name} has a pool for this trade.` : `Only one DEX is live today (${quote.all[0].name}, built by the same team as Nodal).`} Nodal also looks for open Handshake offers for your pair and shows one when it's worth a look. Every new DEX that is added appears here automatically.</p>
+            )}
+            {quote.best.id === DAGX_ID && (
+              <p style={note}>DAGX is built by another team. Its pools can be upgraded by their owners, after a 2-day wait. Your minimum still protects this trade.</p>
             )}
           </>
         ) : (
           <p style={{ ...note, marginTop: 0 }}>
-            {quoting ? "Asking every source for a quote…" : "Enter an amount and Nodal asks every registered source for a quote, then routes your trade through the one that pays you the most. Today that's one DEX, Reef, plus any open Handshake offer for the pair."}
+            {quoting ? "Asking every source for a quote…" : "Enter an amount and Nodal asks every registered source for a quote, then routes your trade through the one that pays you the most. Today that's " + dexes.map((d) => d.name).join(" and ") + ", plus any open Handshake offer for the pair."}
           </p>
         )}
       </div>
@@ -1150,8 +1140,8 @@ function RouteDetails({ quote, quoting, fromToken, toToken, tokens, feeBps, capN
           </>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-            <Row label="Pool fee (Reef)" value={`${POOL_FEE_PCT.toFixed(2)}% per pool`} />
-            <Row label="Nodal routing fee" value={feeBps === 0 ? "0% (no fee while Reef is the only source)" : `${fmtFeeBps(feeBps)} of output`} />
+            <Row label={`Pool fee (${dexes.map((d) => d.name).join(", ")})`} value={`${POOL_FEE_PCT.toFixed(2)}% per pool`} />
+            <Row label="Nodal routing fee" value={feeBps === 0 ? "0% (no fee right now)" : `${fmtFeeBps(feeBps)} of output`} />
             <p style={{ ...note, marginTop: 2 }}>Pairs without a direct pool route through BDAG, which means two pools and two pool fees. Both fees are shown before you confirm.</p>
           </div>
         )}

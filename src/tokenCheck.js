@@ -3,6 +3,7 @@
 // independent BlockDAG nodes agree on the pool's state. Read live; nothing is stored.
 // A "bad" finding makes Nodal's swap button ask for a second tap, the same way high price impact does.
 import { Contract, Interface, ZeroAddress } from "ethers";
+import { isRevert } from "./sources.js";
 
 const REEF_PAIR_API = "https://reefdex.fyi/api/v1/pairs/"; // CORS open; 404 = no BDAG pool on Reef
 const EXPLORER_API = "https://explorer.east.bdag-us.org/api/v2";
@@ -147,7 +148,7 @@ export async function taxCheck(ro, a) {
         // Fee settings are usually small numbers. A large one may be a tax on another scale, so it's reported, not dropped.
         return v > 0n ? { name: n, value: v, scaled: v >= 10n ** 6n } : null;
       } catch (e) {
-        if (!(e && e.code === "CALL_EXCEPTION")) failed++; // CALL_EXCEPTION = the token has no such function
+        if (!isRevert(e)) failed++; // a revert = the token has no such function; a node that's busy isn't a "no"
         return null;
       }
     })
@@ -173,7 +174,7 @@ async function reefPool(al, loadPairs) {
   return getJsonT(REEF_PAIR_API + al, 15000).catch(() => getJsonT(REEF_PAIR_API + al, 15000)).catch(() => undefined);
 }
 
-export async function runTokenCheck({ token, ro, rpcUrls, factory, wbdag, loadPairs }) {
+export async function runTokenCheck({ token, ro, rpcUrls, dexes = [], wbdag, loadPairs }) {
   const a = token.address;
   const al = a.toLowerCase();
   const [pool, sc, tax] = await Promise.all([
@@ -256,15 +257,38 @@ export async function runTokenCheck({ token, ro, rpcUrls, factory, wbdag, loadPa
     else if (pctL > 0) items.push(["warn", `Only ${pctTxt}% of the LP locked or burned: the rest can be pulled`]);
     else items.push(["bad", "LP not locked: the liquidity can be removed at any time"]);
   } else if (pool === null) {
-    items.push(["info", "No BDAG pool on Reef, so no LP lock to check"]);
+    // No pool on Reef: look on the other DEXes, and read how much of that pool's LP is locked or burned.
+    let other = null;
+    for (const d of dexes) {
+      if (other || !d.lockers) continue;
+      try {
+        const pa = await new Contract(d.factory, ["function getPair(address,address) view returns (address)"], ro).getPair(a, wbdag);
+        if (pa && pa !== ZeroAddress) other = { name: d.name, pair: pa, lockers: d.lockers };
+      } catch {
+        /* said below as "couldn't check" or "no pool" */
+      }
+    }
+    if (!other) items.push(["info", "No BDAG pool on Reef, so no LP lock to check"]);
+    else {
+      pair = other.pair;
+      try {
+        const lp = new Contract(other.pair, ["function totalSupply() view returns (uint256)", "function balanceOf(address) view returns (uint256)"], ro);
+        const [sum, ...held] = await Promise.all([lp.totalSupply(), ...[...other.lockers, ...BURN_ADDRS].map((x) => lp.balanceOf(x))]);
+        const pct = sum > 0n ? Number((held.reduce((x, y) => x + y, 0n) * 1000n) / sum) / 10 : 0;
+        if (pct >= 50) items.push(["ok", `Its pool is on ${other.name}: ${pct.toFixed(0)}% of the LP locked or burned`]);
+        else items.push([pct > 0 ? "warn" : "bad", `Its pool is on ${other.name}: ${pct > 0 ? `only ${pct.toFixed(0)}%` : "none"} of the LP is locked or burned, so the liquidity can be pulled`]);
+      } catch {
+        items.push(["na", `Its pool is on ${other.name}: couldn't check the LP lock just now`]);
+      }
+    }
   } else {
     items.push(["na", "LP lock: couldn't check just now (full report has it)"]);
   }
 
   // Several nodes agree on the pool
-  if (!pair && factory) {
+  if (!pair && dexes[0]) {
     try {
-      const f = new Contract(factory, ["function getPair(address,address) view returns (address)"], ro);
+      const f = new Contract(dexes[0].factory, ["function getPair(address,address) view returns (address)"], ro);
       const pa = await f.getPair(a, wbdag);
       if (pa && pa !== ZeroAddress) pair = pa;
     } catch {

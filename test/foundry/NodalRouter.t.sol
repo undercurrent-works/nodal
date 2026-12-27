@@ -465,6 +465,7 @@ contract NodalRouterTest is Test {
     }
 
     function test_reentrancyFromSourceBlocked() public {
+        nodal.setFeeBps(15); // the fee starts at 0
         ReenteringRouter evil = new ReenteringRouter();
         tokB.mint(address(evil), 1e30);
         nodal.registerSource(keccak256("evil"), address(evil), "Evil");

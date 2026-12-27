@@ -80,8 +80,8 @@ contract NodalRouter is Ownable, ReentrancyGuard, Pausable {
     /// no matter what — this bound is not itself owner-adjustable.
     uint16 public constant MAX_FEE_BPS = 100; // 1.00%
 
-    /// @notice Current routing fee in basis points (100 = 1.00%). Starts at 0.15%.
-    uint16 public feeBps = 15;
+    /// @notice Current routing fee in basis points (100 = 1.00%). Starts at 0%.
+    uint16 public feeBps;
 
     /// @notice Address that receives the routing fee on every swap.
     address public treasury;
