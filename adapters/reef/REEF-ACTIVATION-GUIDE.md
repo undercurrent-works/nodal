@@ -37,7 +37,7 @@ To re-run: in a Hardhat project with Reef's `contracts/` folder, add `NodalRoute
 | Reef router (constructor argument) | `0xbd6fbA41Ab84292163A599510a12d6Bf8B7CCc76` |
 | Reef WBDAG (use in swap paths) | `0x62ba5c4F067989a7f6644488C875bEa69Bfa1FBA` |
 | NOCAP | `0x17AEE3EEDA0d12E3A6a9A6078d028B88F9C91752` |
-| NodalRouter | `0x085f21378683Ca64425c39d751ce44DDe890137D` |
+| NodalRouter at the time (paused since 27 Dec 2026; the current one is in the main README) | `0x085f21378683Ca64425c39d751ce44DDe890137D` |
 | Source ID for Reef (`bytes32("reef")`) | `0x7265656600000000000000000000000000000000000000000000000000000000` |
 
 ## Steps (Remix + MetaMask on chain 1404)
