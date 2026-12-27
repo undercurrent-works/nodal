@@ -131,8 +131,8 @@ export async function nodesAgree(pair, urls) {
   return { agree: Math.max(...Object.values(counts)), of: got.length };
 }
 
-// A token with a clear transfer tax isn't traded here (ReefGuard, 22 Dec 2026): NodalRouter 0x085f… checks the minimum
-// before its last transfer, which such a token taxes again. The router source is fixed; this stays until it's redeployed.
+// A token with a clear transfer tax isn't traded here (ReefGuard, 22 Dec 2026): the router now holds the
+// minimum against what reaches the trader's wallet, but the quotes don't know the tax, so such a trade would only fail.
 export const isTaxed = (tax) => !!tax && !tax.scaled;
 
 // null = no fee setting found. Throws when a node didn't answer: that's "couldn't check", never "no tax".

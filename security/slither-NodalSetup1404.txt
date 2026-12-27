@@ -1,0 +1,68 @@
+Multiple frameworks detected: solc, Solc-json. Using solc (highest priority). Use --compile-force-framework to override.
+INFO:Detectors:
+Detector: reentrancy-balance
+Reentrancy in NodalRouter._settleTokenOut(bytes32,address,address,uint256,uint256,uint256) (NodalSetup1404.flat.sol#1149-1169):
+	External call allowing reentrancy:
+	- IERC20(tokenOut).safeTransfer(msg.sender,grossAmountOut - fee) (NodalSetup1404.flat.sol#1164)
+	Balance read before the call:
+	- userBefore = IERC20(tokenOut).balanceOf(msg.sender) (NodalSetup1404.flat.sol#1163)
+	Possible stale balance used after the call in a condition:
+	- require(bool,string)(netAmountOut >= minNetAmountOut,slippage) (NodalSetup1404.flat.sol#1166)
+		- stale variable `netAmountOut`
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities
+INFO:Detectors:
+Detector: uninitialized-local
+NodalRouter._enforceBdagLegs(address,uint256,address[]).touches (NodalSetup1404.flat.sol#1041) is a local variable never initialized
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#uninitialized-local-variables
+INFO:Detectors:
+Detector: unused-return
+NodalSetup.constructor(NodalSetup.Config) (NodalSetup1404.flat.sol#1386-1414) ignores return value by (None,None,None,out) = r.quoteAll(1000000000000000000,path) (NodalSetup1404.flat.sol#1404)
+NodalSetup.constructor(NodalSetup.Config) (NodalSetup1404.flat.sol#1386-1414) ignores return value by (None,None,None,out) = r.quoteAll(1000000000000000000,path) (NodalSetup1404.flat.sol#1407)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#unused-return
+INFO:Detectors:
+Detector: assembly
+Address._revert(bytes) (NodalSetup1404.flat.sol#447-459) uses assembly
+	- INLINE ASM (NodalSetup1404.flat.sol#452-455)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#assembly-usage
+INFO:Detectors:
+Detector: dead-code
+Context._contextSuffixLength() (NodalSetup1404.flat.sol#31-33) is never used and should be removed
+Context._msgData() (NodalSetup1404.flat.sol#27-29) is never used and should be removed
+ReentrancyGuard._reentrancyGuardEntered() (NodalSetup1404.flat.sol#772-774) is never used and should be removed
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dead-code
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in Address.sendValue(address,uint256) (NodalSetup1404.flat.sol#342-351):
+	- (success,None) = recipient.call{value: amount}() (NodalSetup1404.flat.sol#347)
+Low level call in Address.functionCallWithValue(address,bytes,uint256) (NodalSetup1404.flat.sol#384-390):
+	- (success,returndata) = target.call{value: value}(data) (NodalSetup1404.flat.sol#388)
+Low level call in Address.functionStaticCall(address,bytes) (NodalSetup1404.flat.sol#396-399):
+	- (success,returndata) = target.staticcall(data) (NodalSetup1404.flat.sol#397)
+Low level call in Address.functionDelegateCall(address,bytes) (NodalSetup1404.flat.sol#405-408):
+	- (success,returndata) = target.delegatecall(data) (NodalSetup1404.flat.sol#406)
+Low level call in SafeERC20._callOptionalReturnBool(IERC20,bytes) (NodalSetup1404.flat.sol#566-573):
+	- (success,returndata) = address(token).call(data) (NodalSetup1404.flat.sol#571)
+Low level call in NodalRouter._settleNativeOut(bytes32,address,uint256,uint256,uint256) (NodalSetup1404.flat.sol#1172-1195):
+	- (sentFee,None) = address(treasury).call{value: fee}() (NodalSetup1404.flat.sol#1186)
+	- (sentUser,None) = address(msg.sender).call{value: netAmountOut}() (NodalSetup1404.flat.sol#1191)
+Low level call in NodalDagxAdapter._call(address,bytes) (NodalSetup1404.flat.sol#1340-1344):
+	- (ok,ret) = token.call(data) (NodalSetup1404.flat.sol#1342)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Detectors:
+Detector: missing-inheritance
+NodalDagxAdapter (NodalSetup1404.flat.sol#1269-1351) should inherit from IDexRouter (NodalSetup1404.flat.sol#819-844)
+NodalDagxAdapter (NodalSetup1404.flat.sol#1269-1351) should inherit from IHasWBDAG (NodalSetup1404.flat.sol#1355)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-inheritance
+INFO:Detectors:
+Detector: naming-convention
+Function IERC20Permit.DOMAIN_SEPARATOR() (NodalSetup1404.flat.sol#221) is not in mixedCase
+Function IDagxRouter.WBDAG() (NodalSetup1404.flat.sol#1251) is not in mixedCase
+Function NodalDagxAdapter.WBDAG() (NodalSetup1404.flat.sol#1289-1291) is not in mixedCase
+Function IHasWBDAG.WBDAG() (NodalSetup1404.flat.sol#1355) is not in mixedCase
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
+INFO:Detectors:
+Detector: unindexed-event-address
+Event Pausable.Paused(address) (NodalSetup1404.flat.sol#595) has address parameters but no indexed parameters
+Event Pausable.Unpaused(address) (NodalSetup1404.flat.sol#600) has address parameters but no indexed parameters
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#unindexed-event-address-parameters
+INFO:Slither:NodalSetup1404.flat.sol analyzed (16 contracts with 102 detectors), 23 result(s) found

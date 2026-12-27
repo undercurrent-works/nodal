@@ -391,11 +391,11 @@ function TosGateModal() {
 const PLANNED_NETWORKS = ["Bitcoin", "Ethereum", "BNB Chain", "Solana", "XRP Ledger", "Cardano", "Avalanche"];
 
 // Nodal's own routing fee is read live from NodalRouter (loadFeeBps), never hard-coded: the multisig
-// can change it (hard-capped at 1% in the contract). It's 0% while Reef is the only source.
+// can change it (hard-capped at 1% in the contract). It's 0% for now.
 
 
 // Live, on-chain liquidity sources registered with NodalRouter (shown in the Sources section).
-const NODAL_ROUTER_ADDRESS = "0x085f21378683Ca64425c39d751ce44DDe890137D";
+const NODAL_ROUTER_ADDRESS = "0xA94718d1C312DC741f2D6eEb27eC037615439662";
 const LIVE_SOURCES = [
   {
     name: "Reef",
@@ -403,12 +403,21 @@ const LIVE_SOURCES = [
     adapter: "0x4b60D344eDA7E3D859739B5AbC1176d756E22d56",
     router: "0xbd6fbA41Ab84292163A599510a12d6Bf8B7CCc76",
     since: "30 Sep 2026",
+    note: "Reef and Nodal are built by the same team. Reef's pools can't be changed after they're made.",
+  },
+  {
+    name: "DAGX",
+    kind: "AMM DEX (Uniswap V2-style)",
+    adapter: "0xf32dAfdDab9D3aaf59DBD92b32CcB1da564aeDf2",
+    router: "0xA7E992ebaF6505d568F641089129af633d7C684D",
+    since: "27 Dec 2026",
+    note: "DAGX is built by another team. Its pools can be upgraded by that team, with 2 signatures and a 2-day wait. Your minimum protects every trade: if one would pay you less, it's cancelled. Route details says when a trade uses DAGX.",
   },
 ];
 
 const STEPS = [
   { n: "01", title: "Enter your trade", body: "Pick the two tokens and the amount. Nodal reads live balances so you always know what you're working with." },
-  { n: "02", title: "Every source gets queried", body: "Nodal calls each registered DEX's router in parallel and reads back real output amounts. Today that's one source, Reef; each new DEX is added with a single on-chain transaction as it launches." },
+  { n: "02", title: "Every source gets queried", body: "Nodal calls each registered DEX's router in parallel and reads back real output amounts. Today that's Reef and DAGX; each new DEX is added with a single on-chain transaction." },
   { n: "03", title: "Quotes are normalized", body: "Fees and price impact are priced in before anything is ranked, so what you compare is the actual amount you'd receive, not a headline rate." },
   { n: "04", title: "You execute, in one transaction", body: "Your wallet signs one swap through NodalRouter (plus a one-time approval of the exact amount for tokens). Funds pass through in that single transaction and nothing is held afterwards." },
 ];
@@ -426,10 +435,10 @@ const FAQS = [
   { q: "What is Nodal?", a: "Nodal is a trade routing layer for BlockDAG (chain ID 1404). Instead of trading against a single DEX, you submit a trade once and Nodal compares it across every liquidity source it supports, then routes you to whichever one returns the most." },
   { q: "Which chain does this run on?", a: "BlockDAG mainnet exclusively, chain ID 1404. Two separate networks use this ID in public chain lists, so check which RPC your wallet is on before you sign. The public RPC list in the footer shows the ones Nodal uses." },
   { q: "Does Nodal ever hold my funds?", a: "Not between trades. When you swap, your tokens pass through the NodalRouter contract to the chosen DEX and the proceeds come straight back to your wallet, all inside one transaction. If anything fails, including the price moving past your slippage limit, the whole transaction reverts and nothing moves. For tokens (not BDAG) you first approve NodalRouter for exactly the amount you're swapping, never an unlimited allowance." },
-  { q: "What does Nodal charge?", a: "Nothing at the moment. While Reef is the only liquidity source, Nodal's routing fee is 0%, so swapping through Nodal costs the same as swapping on Reef directly (you pay only Reef's 0.30% pool fee). Once a second DEX is live and there are real prices to compare, a small fee may be switched on. It's set in the contract, can never go above 1%, needs 2 of 3 multisig keys to change, and is always shown as its own line before you confirm." },
-  { q: "Which liquidity sources are live right now?", a: "One: Reef, an AMM DEX on chain 1404. Reef is built by the same team as Nodal — we say so up front because Nodal's job is to route you to the best price, and with a single DEX there is little to compare yet. Nodal also looks at open offers on Handshake, our peer-to-peer desk, and shows one when it covers your pair, next to Reef's price. Those are filled on Handshake, not through Nodal's router. More sources are added, with one on-chain transaction each, as other DEXs launch real liquidity." },
+  { q: "What does Nodal charge?", a: "Nothing at the moment. Nodal's routing fee is 0%, so you pay only the fee of the pool you trade in: 0.30% on Reef and on DAGX. A small fee may be switched on later. It's set in the contract, can never go above 1%, needs 2 of 3 multisig keys to change, and is always shown as its own line before you confirm." },
+  { q: "Which liquidity sources are live right now?", a: "Two: Reef and DAGX, both AMM DEXs on chain 1404. Reef is built by the same team as Nodal. DAGX is built by another team, and its pools can be upgraded by that team after a 2-day wait; if a trade would ever pay less than your minimum, it's cancelled. Nodal also looks at open offers on Handshake, our peer-to-peer desk, and shows one when it covers your pair. Those are filled on Handshake, not through Nodal's router." },
   { q: "Can I bridge assets in from other chains?", a: "Not yet. There is no official BlockDAG bridge, so nothing can be moved here from another network today. Don't send funds to anyone offering one. We'll announce it here once a real bridge exists and has been audited." },
-  { q: "Has this been audited?", a: (<>Not by an independent auditor yet. On 2 October 2026 NodalRouter and its Reef adapter had an AI-assisted security review: read line by line, run through Slither, tested with attacks, and matched to their published source on chain. It found no critical, high or medium issues in Nodal. <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>Read the review</a>. The Slither results and 20 fuzz and invariant tests (100,000+ random trades) are published with the code: <a href="https://github.com/undercurrent-works/nodal/tree/main/security" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>security report on GitHub</a>. That review isn't an audit and can't rule out bugs, so treat Nodal as beta software until an independent audit is done.</>) },
+  { q: "Has this been audited?", a: (<>Not by an independent auditor yet. On 2 October 2026 NodalRouter and its Reef adapter had an AI-assisted security review: read line by line, run through Slither, tested with attacks, and matched to their published source on chain. It found no critical, high or medium issues in Nodal. <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>Read the review</a>. The Slither results and 20 fuzz and invariant tests (100,000+ random trades) are published with the code: <a href="https://github.com/undercurrent-works/nodal/tree/main/security" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>security report on GitHub</a>. The router was redeployed on 27 December 2026 with a second DEX; its code on chain matches the tested source. That review isn't an audit and can't rule out bugs, so treat Nodal as beta software until an independent audit is done.</>) },
   { q: "What does this site collect about me?", a: "There are no accounts and no sign-ups, and nothing about you is sent to us. Your browser talks directly to public BlockDAG nodes (the footer lists them) to read the chain and send the transactions you sign. Prices, pool figures and token pictures come from Reef, which we also run, and the list of working nodes from this site. Those requests don't include your wallet address. The token check asks the BlockDAG explorer about the token, and \"Your approvals\" asks it about your wallet, only when you use it. Fonts come from Google Fonts. Each of these services sees a normal web request from your browser, as with any website. A few notes stay in your own browser and nowhere else: that you accepted the terms, your light or dark theme, and how you left the Markets page." },
   { q: "I found a bug or security issue. Where do I report it?", a: "Anything that could put funds at risk: email security@nodaldex.fyi privately, not in a public issue or chat, so it can be fixed (or the router paused) first. Everything else, like wrong numbers or confusing wording, can go to the team or into an issue on the project's GitHub." },
 ];
@@ -530,7 +539,7 @@ function HomeView() {
           Every DEX on chain 1404. <span style={{ color: "var(--n-cyan)" }}>One best price.</span>
         </h1>
         <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.65, color: "var(--n-muted)", maxWidth: 760 }}>
-          Nodal quotes every liquidity source on BlockDAG and routes your swap to whichever returns the most, after fees. The routing fee is 0% until a second DEX launches.
+          Nodal quotes every liquidity source on BlockDAG and routes your swap to whichever returns the most, after fees. The routing fee is 0%.
         </p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 24 }}>
           <a href="#swap" style={btnMain}>Open Nodal <ArrowRight size={16} /></a>
@@ -868,7 +877,7 @@ function BetaBanner() {
           independently audited — start with small amounts.
         </p>
         <ul style={{ margin: "10px 0 0", padding: "0 0 0 18px", fontSize: 13, lineHeight: 1.6, color: "var(--n-warm)" }}>
-          <li>One live liquidity source today (Reef, built by the same team as Nodal). During the beta, each trade can move up to a set amount of BDAG, whether BDAG goes in, comes out or passes through the route. Some tokens have their own limit too. Both are shown in Route details before you swap.</li>
+          <li>Two live liquidity sources: Reef, built by the same team as Nodal, and DAGX, built by another team. During the beta, each trade can move up to a set amount of BDAG, whether BDAG goes in, comes out or passes through the route. Some tokens have their own limit too. Both are shown in Route details before you swap.</li>
           <li>AI-assisted security review completed 2 Oct 2026 (<a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>read it</a>), but no independent audit yet.</li>
           <li>Admin controls (pause, fees, sources, caps) are held by a 2-of-3 hardware-wallet multisig, not a single key.</li>
           <li>There is no official BlockDAG bridge yet, so nothing can be moved here from other networks.</li>
@@ -1102,7 +1111,8 @@ function Sources() {
       <h2 style={{ margin: "0 0 14px", fontSize: 22, fontWeight: 700 }}>What Nodal routes across today.</h2>
       <p style={{ margin: "0 0 24px", fontSize: 15, color: "var(--n-muted)", maxWidth: 560 }}>
         Every source below is registered on-chain with NodalRouter and quoted live. New DEXs are
-        added with a single transaction once they have real liquidity — no redeploy.
+        added with a single transaction, and the site follows by itself. What's made on our own apps, Reef pools and Kitchen tokens,
+        can't be changed afterwards. Other DEXes set their own rules, so each one's are written below.
       </p>
 
       <div style={{ display: "grid", gap: 12 }}>
@@ -1119,12 +1129,11 @@ function Sources() {
               <span style={{ fontSize: 13, color: "var(--n-muted)" }}>{src.kind} · since {src.since}</span>
             </div>
             <p style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.6, color: "var(--n-warm)" }}>
-              Disclosure: Reef and Nodal are built by the same team. While Reef is the only source,
-              Nodal routes through it rather than comparing venues.
+              {src.note}
             </p>
             <div style={{ marginTop: 12, fontSize: 12, lineHeight: 1.8, color: "var(--n-dim2)", fontFamily: "'Space Mono', monospace", wordBreak: "break-all" }}>
               <div>Nodal adapter: {src.adapter}</div>
-              <div>Reef router: {src.router}</div>
+              <div>{src.name} router: {src.router}</div>
               <div>NodalRouter: {NODAL_ROUTER_ADDRESS}</div>
             </div>
           </div>
@@ -1141,7 +1150,7 @@ function Sources() {
             <span style={{ fontSize: 13, color: "var(--n-muted)" }}>Peer-to-peer offers · since 27 Dec 2026</span>
           </div>
           <p style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.6, color: "var(--n-warm)" }}>
-            When someone has an open offer for your pair, the Swap page shows it next to Reef's price for the same amount. An offer is
+            When someone has an open offer for your pair, the Swap page shows it next to the best DEX price for the same amount. An offer is
             filled in full, on Handshake, and doesn't go through NodalRouter. Handshake is also built by the same team.
           </p>
           <div style={{ marginTop: 12, fontSize: 12, lineHeight: 1.8, color: "var(--n-dim2)", fontFamily: "'Space Mono', monospace", wordBreak: "break-all" }}>Handshake contract: {HANDSHAKE}</div>

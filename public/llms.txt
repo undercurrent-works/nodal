@@ -1,14 +1,14 @@
 # Nodal
 
-> Swap aggregator for BlockDAG (chain 1404). Nodal asks every liquidity source registered with its router for a quote and sends each swap through the one that pays out the most, in one transaction. For a token against BDAG it also shows an open Handshake offer when one covers the pair, compared with Reef at the same size. Non-custodial: tokens never rest in the router between trades. Routing fee: 0% while Reef is the only source (capped at 1% in the contract). Public beta: not independently audited, with a limit of 1,000,000 BDAG per trade.
+> Swap aggregator for BlockDAG (chain 1404). Nodal asks every liquidity source registered with its router for a quote and sends each swap through the one that pays out the most, in one transaction. For a token against BDAG it also shows an open Handshake offer when one covers the pair, compared with Reef at the same size. Non-custodial: tokens never rest in the router between trades. Sources: Reef (same team) and DAGX (another team; its pools can be upgraded after a 2-day wait). Routing fee: 0% (capped at 1% in the contract). Public beta: not independently audited, with a limit of 1,000,000 BDAG per trade.
 
-Built by Undercurrent Works, alongside Reef DEX (its first source), Handshake and the Kitchen on chain 1404. Security reports: security@nodaldex.fyi
+Built by Undercurrent Works, alongside Reef DEX, Handshake and the Kitchen on chain 1404. Security reports: security@nodaldex.fyi
 
 - [Nodal](https://nodaldex.fyi/): swap, markets, liquidity sources, how routing works.
 - [Public RPC list](https://nodaldex.fyi/rpcs): working public endpoints for chain 1404, checked live. The same list as JSON with open CORS: https://nodaldex.fyi/api/rpcs
 - [Overview (PDF)](https://nodaldex.fyi/overview.pdf)
 - Source and tests: https://github.com/undercurrent-works/nodal
-- Router: 0x085f21378683Ca64425c39d751ce44DDe890137D on chain 1404, owned by a 2-of-3 hardware-wallet multisig.
+- Router: 0xA94718d1C312DC741f2D6eEb27eC037615439662 on chain 1404, owned by a 2-of-3 hardware-wallet multisig.
 
 ## For AI agents
 

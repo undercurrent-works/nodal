@@ -1,37 +1,44 @@
 # Nodal security checks
 
-Automated checks of Nodal's two on-chain contracts. This is **not** an independent audit. It is the evidence we can
+Automated checks of Nodal's on-chain contracts. This is **not** an independent audit. It is the evidence we can
 publish ourselves, so anyone can re-run it and get the same result.
 
 | Contract | Address (chain 1404) | Source |
 |---|---|---|
-| NodalRouter | `0x085f21378683Ca64425c39d751ce44DDe890137D` | [`NodalRouter.sol`](../NodalRouter.sol) |
+| NodalRouter | `0xA94718d1C312DC741f2D6eEb27eC037615439662` | [`NodalRouter.sol`](../NodalRouter.sol) |
 | NodalReefAdapter | `0x4b60D344eDA7E3D859739B5AbC1176d756E22d56` | [`adapters/reef/NodalReefAdapter.sol`](../adapters/reef/NodalReefAdapter.sol) |
+| NodalDagxAdapter | `0xf32dAfdDab9D3aaf59DBD92b32CcB1da564aeDf2` | [`adapters/dagx/NodalDagxAdapter.sol`](../adapters/dagx/NodalDagxAdapter.sol) |
 
-Last run: **22 December 2026**, on the source of the router deployed that day (the adapter is unchanged since 30 Sep 2026):
+Last run: **27 December 2026**, on the source deployed that day (NodalReefAdapter is unchanged since 30 Sep 2026):
 
 ```
-0c71836821f431de95ac979f5d720309a963839ec5d554f4ee17a3d0c08a1f9d  NodalRouter.sol
+2a170a37f83e3816609812a71e91875a567666dea8ded378f7a02799c4c6f989  NodalRouter.sol
 5bed02a02568c072fdf6119fb2225c7daf985baf47c69c5207fb8d50f58c2169  adapters/reef/NodalReefAdapter.sol
+e7a8a7b6abc7aa36acc30ec95ad12afc09483f6d0bfc37f0c3102398093cb188  adapters/dagx/NodalDagxAdapter.sol
+241d137c0a238f2dbf2cd0e3b20acd91641cb97b71ad8b41e60ad88e879847a8  deploy/NodalSetup1404.flat.sol
 ```
 
 ## Summary
 
 | Check | Result |
 |---|---|
-| Slither 0.11.6, 102 detectors | **No high or low findings.** One medium-rated note on the router, a false alarm, and informational ones (below). |
-| Foundry fuzz tests, 10,000 runs each | **21 / 21 pass** |
+| Slither 0.11.6, 102 detectors | One high-rated and one medium-rated note on the router, **both false alarms**, explained below. Two medium-rated notes on the deployment helper, and informational ones. |
+| Foundry fuzz tests, 10,000 runs each | **23 / 23 pass** |
+| Deployment tests (Hardhat, real Reef contracts, a second DEX, a hostile DEX) | **6 / 6 pass** ([`test/hardhat/setup.test.js`](../test/hardhat/setup.test.js)) |
 | Foundry invariant tests, 1,000 runs × 100 calls | **3 / 3 pass** (100,000 random calls each) |
 | Do the tests catch real bugs? | Yes: each protection below was deliberately broken and at least one test failed every time |
 
 ## Slither
 
-Raw output: [`slither-NodalRouter.txt`](slither-NodalRouter.txt), [`slither-NodalReefAdapter.txt`](slither-NodalReefAdapter.txt).
+Raw output: [`slither-NodalReefAdapter.txt`](slither-NodalReefAdapter.txt),
+[`slither-NodalSetup1404.txt`](slither-NodalSetup1404.txt) (everything deployed on 27 December, in one file).
 
 What it reports, and why it's fine:
 
 | Detector | Where | Why it's acceptable |
 |---|---|---|
+| reentrancy-balance (high) | NodalRouter `_settleTokenOut`, `userBefore` | The trader's balance is read just before they're paid and again after, to hold the minimum against what really arrived. If the token calls the trader back in between, the trader could change their own balance. That only affects the check of their own minimum: the amount paid is already fixed, and nobody else's money is involved. Other swaps can't start in that moment (reentrancy guard). |
+| unused-return (medium, ×2) | NodalSetup constructor | It only needs the net amounts from `quoteAll`, to check that each DEX answers. The helper does nothing after deployment. |
 | uninitialized-local (medium) | NodalRouter `_enforceBdagLegs`, `touches` | A bool that is meant to start as `false`, which is Solidity's default. No effect. |
 | low-level-calls | NodalRouter `_settleNativeOut` | Sending native BDAG needs `.call{value:}`; both results are checked with `require`. |
 | low-level-calls | NodalReefAdapter `_call` | Used so tokens that return nothing (non-standard ERC-20s) still work; the result is checked. |
@@ -68,7 +75,8 @@ Each fuzz test runs 10,000 times with random amounts, prices and fee settings:
   treasury that rejects BDAG; both still swap fine.
 - **Fee cap:** any fee above 1% (100 bps) is refused.
 - **Admin:** every owner-only function refuses any other address.
-- **Slippage floor:** a swap that would pay less than the user's minimum reverts, and the user keeps their tokens.
+- **Slippage floor:** a swap that would pay less than the user's minimum reverts, and the user keeps their tokens. The
+  minimum is held against what reaches the wallet, so it also holds for a token that taxes transfers.
 - **Per-trade caps** (tokens and native BDAG): over the cap reverts, at or under it goes through.
 - **BDAG limit on every step:** wrapped BDAG in, BDAG or wrapped BDAG out, and BDAG in the middle of a route: over the
   limit reverts, at or under it goes through.
