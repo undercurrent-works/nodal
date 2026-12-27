@@ -17,19 +17,22 @@ const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 let cache = null; // { at, list: Promise }
 export function loadOffers(ro) {
   if (!cache || Date.now() - cache.at > KEEP_MS) {
-    const list = readOffers(ro).catch((e) => { cache = null; throw e; });
+    // Right after the page opens a node can be slow or refuse a read: give up after 9 s, and don't keep a failed answer.
+    const list = Promise.race([readOffers(ro), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 9000))]).catch((e) => { cache = null; throw e; });
     cache = { at: Date.now(), list };
   }
   return cache.list;
 }
+// One more try, then it counts as failed: a missing offer mustn't look like there isn't one.
+const twice = (fn) => fn().catch(() => new Promise((r) => setTimeout(r, 900)).then(fn));
 async function readOffers(ro) {
   const c = new Contract(HANDSHAKE, ABI, ro);
-  const [total, paused] = await Promise.all([c.totalOffers().then(Number), c.paused()]);
+  const [total, paused] = await Promise.all([twice(() => c.totalOffers()).then(Number), twice(() => c.paused())]);
   if (paused) return [];
   const ids = Array.from({ length: Math.min(LOOK, total) }, (_, i) => total - i);
-  const rows = await Promise.all(ids.map((id) => c.getOffer(id).then((o) => ({ id, o })).catch(() => null)));
-  const open = rows.filter((r) => r && Number(r.o.status) === 1);
-  const ready = await Promise.all(open.map((r) => c.offerReady(r.id).catch(() => false))); // backed by the maker, not ended
+  const rows = await Promise.all(ids.map((id) => twice(() => c.getOffer(id)).then((o) => ({ id, o }))));
+  const open = rows.filter((r) => Number(r.o.status) === 1);
+  const ready = await Promise.all(open.map((r) => twice(() => c.offerReady(r.id)))); // backed by the maker, not ended
   return open.filter((_, i) => ready[i]).map(({ id, o }) => ({
     id, maker: o.maker, taker: o.taker, token: o.token, makerGivesNative: o.makerGivesNative,
     amountNative: o.amountNative, amountToken: o.amountToken, expiresAt: Number(o.expiresAt), feeBps: Number(o.feeBpsAtCreation),

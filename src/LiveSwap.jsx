@@ -574,8 +574,8 @@ export default function LiveSwap({ wallet }) {
   useEffect(() => {
     setHsRows([]);
     if (!toToken || fromToken.native === toToken.native) return undefined;
-    let live = true;
-    (async () => {
+    let live = true, timer = 0;
+    const read = async () => {
       const ro = await readProvider();
       const list = offersFor(await loadOffers(ro), { from: fromToken.native ? null : fromToken.address, to: toToken.native ? null : toToken.address, me: address });
       if (!list.length || !live) return;
@@ -587,8 +587,10 @@ export default function LiveSwap({ wallet }) {
         return { ...o, reef, better: betterBy(o.get, reef) };
       }));
       if (live) setHsRows(rows);
-    })().catch(() => {});
-    return () => { live = false; };
+    };
+    const go = (left) => read().catch(() => { if (live && left) timer = setTimeout(() => go(left - 1), 4000); });
+    go(2);
+    return () => { live = false; clearTimeout(timer); };
   }, [fromKey, toKey, tokens, address, refreshTick]); // eslint-disable-line react-hooks/exhaustive-deps
   let typedIn = 0n;
   try { typedIn = amount ? parseUnits(amount, fromToken.decimals) : 0n; } catch { /* the quote says what's wrong */ }
