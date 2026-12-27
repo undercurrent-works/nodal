@@ -74,7 +74,7 @@ async function readProvider() {
   if (_ro) return _ro;
   const urls = CFG.rpc ? [CFG.rpc] : await getReadRpcs();
   for (const url of urls) {
-    const p = new JsonRpcProvider(url, CFG.chainId, { staticNetwork: true });
+    const p = new JsonRpcProvider(url, CFG.chainId, { staticNetwork: true, batchMaxCount: 20 }); // public nodes refuse bigger batches (20 or 50)
     try {
       await Promise.race([p.getBlockNumber(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 6000))]);
       _ro = p;
@@ -183,17 +183,31 @@ async function discoverTokens(ro) {
     })
   );
   addrs.delete(lc(CFG.wbdag)); // shown as native BDAG instead
-  const infos = await Promise.all(
+  // A token without a name or decimals gets a stand-in. A node that doesn't answer is asked once more, and then the token
+  // is left out: guessing 18 decimals would show, and trade, the wrong amount.
+  const read = async (fn, standIn, again = true) => {
+    try {
+      return await fn();
+    } catch (e) {
+      // ethers reports a node's own error ("busy", "rate limited") as CALL_EXCEPTION too, so look for a real revert.
+      if (e && (e.code === "BAD_DATA" || (e.code === "CALL_EXCEPTION" && /revert/i.test(e.info?.error?.message || "")))) return standIn;
+      if (!again) throw e;
+      await new Promise((r) => setTimeout(r, 600));
+      return read(fn, standIn, false);
+    }
+  };
+  const infos = (await Promise.all(
     [...addrs].map(async (a) => {
       const c = new Contract(a, ERC20_ABI, ro);
-      const [symbol, name, decimals] = await Promise.all([
-        c.symbol().catch(() => "???"),
-        c.name().catch(() => "Unknown token"),
-        c.decimals().catch(() => 18),
-      ]);
-      return { symbol, name, decimals: Number(decimals), address: getAddress(a), native: false };
+      try {
+        const [symbol, name, decimals] = await Promise.all([read(() => c.symbol(), "???"), read(() => c.name(), "Unknown token"), read(() => c.decimals(), 18)]);
+        return { symbol, name, decimals: Number(decimals), address: getAddress(a), native: false };
+      } catch {
+        return null;
+      }
     })
-  );
+  )).filter(Boolean);
+  if (addrs.size && !infos.length) throw new Error("Couldn't read the tokens from the chain just now. Please try again in a moment.");
   infos.sort((x, y) => x.symbol.localeCompare(y.symbol));
   return [{ ...NATIVE }, ...infos];
 }
