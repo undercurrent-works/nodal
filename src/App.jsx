@@ -78,6 +78,9 @@ const LISTED_RPC = "https://rpc.bdagexplorer.com";
 const BLOCKDAG_RPCS = [LISTED_RPC, ...FALLBACK_RPCS.filter((u) => u !== LISTED_RPC)];
 const BLOCKDAG_EXPLORER = "https://explorer.east.bdag-us.org/";
 
+// The browser wallet or WalletConnect, whichever the person picked: public/wallet.js, loaded by index.html.
+const WALLET = window.WALLET;
+
 const WalletContext = createContext(null);
 function useWallet() {
   return useContext(WalletContext);
@@ -109,8 +112,7 @@ function useWalletState() {
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !window.ethereum) return;
-    const eth = window.ethereum;
+    const eth = WALLET;
     const handleAccounts = (accs) => setAddress(accs && accs.length ? accs[0] : null);
     const handleChain = (cidHex) => setChainId(parseInt(cidHex, 16));
     eth.request({ method: "eth_accounts" }).then(handleAccounts).catch(() => {});
@@ -129,15 +131,11 @@ function useWalletState() {
 
   const _doConnect = async () => {
     setError("");
-    if (typeof window === "undefined" || !window.ethereum) {
-      setError("NO_WALLET"); // the wallet popup explains, with open-in-wallet links on phones
-      return;
-    }
     setConnecting(true);
     try {
-      const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+      const accounts = await WALLET.request({ method: "eth_requestAccounts" });
       setAddress(accounts[0] || null);
-      const cidHex = await window.ethereum.request({ method: "eth_chainId" });
+      const cidHex = await WALLET.request({ method: "eth_chainId" });
       setChainId(parseInt(cidHex, 16));
     } catch (e) {
       // Cancelling in the wallet is a choice, not an error: stay quiet.
@@ -174,17 +172,16 @@ function useWalletState() {
   const declineTos = () => setShowTosGate(false);
 
   const switchToBlockDAG = async () => {
-    if (!window.ethereum) return;
     setError("");
     try {
-      await window.ethereum.request({
+      await WALLET.request({
         method: "wallet_switchEthereumChain",
         params: [{ chainId: BLOCKDAG_CHAIN_ID_HEX }],
       });
     } catch (switchError) {
       if (switchError && switchError.code === 4902) {
         try {
-          await window.ethereum.request({
+          await WALLET.request({
             method: "wallet_addEthereumChain",
             params: [
               {
@@ -205,7 +202,7 @@ function useWalletState() {
     }
   };
 
-  const disconnect = () => setAddress(null);
+  const disconnect = () => { setAddress(null); WALLET.disconnect(); };
 
   return {
     address,
@@ -439,7 +436,7 @@ const FAQS = [
   { q: "Which liquidity sources are live right now?", a: "Two: Reef and DAGX, both AMM DEXs on chain 1404. Reef is built by the same team as Nodal. DAGX is built by another team, and its pools can be upgraded by that team after a 2-day wait; if a trade would ever pay less than your minimum, it's cancelled. Nodal also looks at open offers on Handshake, our peer-to-peer desk, and shows one when it covers your pair. Those are filled on Handshake, not through Nodal's router." },
   { q: "Can I bridge assets in from other chains?", a: "Not yet. There is no official BlockDAG bridge, so nothing can be moved here from another network today. Don't send funds to anyone offering one. We'll announce it here once a real bridge exists and has been audited." },
   { q: "Has this been audited?", a: (<>Not by an independent auditor yet. On 2 October 2026 NodalRouter and its Reef adapter had an AI-assisted security review: read line by line, run through Slither, tested with attacks, and matched to their published source on chain. It found no critical, high or medium issues in Nodal. <a href="https://undercurrent-works.pages.dev/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>Read the review</a>. The Slither results and 20 fuzz and invariant tests (100,000+ random trades) are published with the code: <a href="https://github.com/undercurrent-works/nodal/tree/main/security" target="_blank" rel="noopener" style={{ color: "var(--n-cyan)" }}>security report on GitHub</a>. The router was redeployed on 27 December 2026 with a second DEX; its code on chain matches the tested source. That review isn't an audit and can't rule out bugs, so treat Nodal as beta software until an independent audit is done.</>) },
-  { q: "What does this site collect about me?", a: "There are no accounts and no sign-ups, and nothing about you is sent to us. Your browser talks directly to public BlockDAG nodes (the footer lists them) to read the chain and send the transactions you sign. Prices, pool figures and token pictures come from Reef, which we also run, and the list of working nodes from this site. Those requests don't include your wallet address. The token check asks the BlockDAG explorer about the token, and \"Your approvals\" asks it about your wallet, only when you use it. Fonts come from Google Fonts. Each of these services sees a normal web request from your browser, as with any website. A few notes stay in your own browser and nowhere else: that you accepted the terms, your light or dark theme, and how you left the Markets page." },
+  { q: "What does this site collect about me?", a: "There are no accounts and no sign-ups, and nothing about you is sent to us. Your browser talks directly to public BlockDAG nodes (the footer lists them) to read the chain and send the transactions you sign. Prices, pool figures and token pictures come from Reef, which we also run, and the list of working nodes from this site. Those requests don't include your wallet address. The token check asks the BlockDAG explorer about the token, and \"Your approvals\" asks it about your wallet, only when you use it. Fonts come from Google Fonts. If you pick WalletConnect, its servers pass encrypted messages between this page and your phone wallet. Each of these services sees a normal web request from your browser, as with any website. A few notes stay in your own browser and nowhere else: that you accepted the terms, your light or dark theme, the kind of wallet you used last, and how you left the Markets page." },
   { q: "I found a bug or security issue. Where do I report it?", a: "Anything that could put funds at risk: email security@nodaldex.fyi privately, not in a public issue or chat, so it can be fixed (or the router paused) first. Everything else, like wrong numbers or confusing wording, can go to the team or into an issue on the project's GitHub." },
 ];
 
@@ -705,30 +702,12 @@ function WalletNotice() {
     return () => window.removeEventListener("keydown", key);
   }, [error]);
   if (!error) return null;
-  const noWallet = error === "NO_WALLET";
-  const here = typeof window !== "undefined" ? window.location.host + window.location.pathname : "nodaldex.fyi/";
-  const url = typeof window !== "undefined" ? window.location.href : "https://nodaldex.fyi/";
   return (
     <div className="nodal-scope n-modal" role="dialog" aria-modal="true" aria-labelledby="n-wn-title" onClick={(e) => { if (e.target === e.currentTarget) clearError(); }}>
       <div className="n-modalbox">
         <button type="button" className="n-modalx" onClick={clearError} aria-label="Close"><XIcon size={18} /></button>
-        <h2 id="n-wn-title">{noWallet ? "No wallet found" : "Wallet"}</h2>
-        {noWallet ? (
-          isMobile() ? (
-            <>
-              <p>Phone browsers can't reach a wallet app directly. Open Nodal inside your wallet's own browser instead:</p>
-              <div className="n-modalbtns">
-                <a href={"https://metamask.app.link/dapp/" + here}>Open in MetaMask</a>
-                <a href={"https://link.trustwallet.com/open_url?coin_id=60&url=" + encodeURIComponent(url)}>Open in Trust Wallet</a>
-              </div>
-              <p className="n-modalnote">Using another wallet? Open its browser and go to nodaldex.fyi.</p>
-            </>
-          ) : (
-            <p>Nodal needs an EVM browser wallet such as MetaMask, Rabby or Trust Wallet. Install one, refresh this page, then press Connect wallet again.</p>
-          )
-        ) : (
-          <p>{error}</p>
-        )}
+        <h2 id="n-wn-title">Wallet</h2>
+        <p>{error}</p>
       </div>
     </div>
   );
