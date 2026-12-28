@@ -304,7 +304,7 @@ function ApprovalsPanel({ address }) {
     window.UWApprovals?.mount(el.current, {
       ethers: { Contract, formatUnits },
       getReadProvider: () => readProvider(),
-      getSigner: () => (window.ethereum ? new BrowserProvider(window.ethereum).getSigner() : null),
+      getSigner: () => new BrowserProvider(window.WALLET).getSigner(),
       getAccount: () => addr.current,
       app: "Nodal",
     });
@@ -656,7 +656,7 @@ export default function LiveSwap({ wallet }) {
       return;
     }
     try {
-      const bp = new BrowserProvider(window.ethereum);
+      const bp = new BrowserProvider(window.WALLET);
       const signer = await bp.getSigner();
       const net = await bp.getNetwork();
       if (Number(net.chainId) !== CFG.chainId) {
