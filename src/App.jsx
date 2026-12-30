@@ -810,6 +810,7 @@ function GlobalStyle() {
       .n-modalx{position:absolute;top:12px;right:12px;background:none;border:0;color:var(--n-muted);cursor:pointer;padding:4px}
       .n-modalbtns{display:grid;gap:8px;margin:0 0 12px}
       .n-modalbtns a{display:block;text-align:center;padding:12px;border-radius:10px;background:linear-gradient(90deg,var(--n-purple),var(--n-coral));color:var(--n-bg);font-weight:700;text-decoration:none}
+      .n-addnet{padding:11px 18px;border:0;border-radius:10px;background:linear-gradient(90deg,var(--n-purple),var(--n-coral));color:var(--n-bg);font:700 14px "Instrument Sans",sans-serif;cursor:pointer}
       @media (max-width:860px){
         .n-topwrap{padding:10px 16px;gap:8px}
         .n-tabs,.n-beta,.n-disc{display:none !important}
@@ -1345,6 +1346,7 @@ function RpcStatusPanel() {
         </button>
       </div>
       <h2 style={{ margin: "0 0 10px", fontSize: 26, fontWeight: 700 }}>RPC status</h2>
+      <uw-add-network button="n-addnet"></uw-add-network>
       <p style={{ margin: "0 0 12px", fontSize: 13, lineHeight: 1.6, color: "var(--n-muted)", maxWidth: "60ch" }}>
         The list of public endpoints comes from the community's{" "}
         <a href="https://bdag.community/chain#nodes" target="_blank" rel="noopener noreferrer" style={{ color: "var(--n-muted)", textDecoration: "underline" }}>node board</a>,
