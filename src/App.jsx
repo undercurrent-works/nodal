@@ -1206,7 +1206,7 @@ function RpcStatusPanel() {
   const [meta, setMeta] = useState(null); // { live, checkedAt, excluded }
   const [summary, setSummary] = useState(null); // { kind: "ok" | "warn" | "unknown", text }
   const [checking, setChecking] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => new URLSearchParams(window.location.search).get("rpcs") === "1"); // from the "Add BlockDAG in MetaMask" button
 
   // Opened from the RPC status button in the nav bar; Esc or the backdrop closes it.
   useEffect(() => {
