@@ -600,6 +600,8 @@ const MENU = [
     { href: "/overview.pdf", label: "Overview (PDF)", ext: true },
     { href: "https://studio.reefdex.fyi/security-review/", label: "Security review", ext: true },
     { href: "https://github.com/undercurrent-works/nodal/tree/main/security", label: "Slither & fuzz test reports", ext: true },
+    { href: "/developers", label: "Developers & swap box" },
+    { href: "/add-your-dex", label: "Add your DEX" },
     { href: "/rpcs", label: "Public RPC list" },
     { href: "mailto:security@nodaldex.fyi", label: "Report a security issue" },
     { href: "https://reefdex.fyi/reefguard/", label: "ReefGuard: bug bounties in SHARK", ext: true },
@@ -1120,6 +1122,14 @@ function Sources() {
         ))}
       </div>
 
+      <div style={{ marginTop: 14, border: "1px dashed color-mix(in srgb, var(--n-cyan) 45%, transparent)", borderRadius: 12, padding: "18px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+        <div style={{ flex: "1 1 280px" }}>
+          <span style={{ fontSize: 16, fontWeight: 700, color: "var(--n-ink)" }}>Run a DEX on chain 1404?</span>
+          <p style={{ margin: "4px 0 0", fontSize: 14, lineHeight: 1.55, color: "var(--n-muted)" }}>Add it here and your pools compete for every trade. It's free, and the best price wins.</p>
+        </div>
+        <a href="/add-your-dex" style={{ ...btnAlt, padding: "10px 16px", fontSize: 14 }}>Add your DEX <ArrowRight size={15} /></a>
+      </div>
+
       <div style={{ marginTop: 28 }}>
         <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--n-dim2)", fontFamily: "'Space Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em" }}>
           Also compared
@@ -1465,7 +1475,7 @@ function Footer() {
   return (
     <div className="nodal-scope" style={{ borderTop: "1px solid color-mix(in srgb, var(--n-white-ov) 6%, transparent)" }}>
       <Section style={{ padding: "24px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
-        <p style={{ margin: 0, fontSize: 13, color: "var(--n-dim2)" }}>Built for BlockDAG · chain 1404 · <a href="https://studio.reefdex.fyi/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>security review</a> · security reports: <a href="mailto:security@nodaldex.fyi" style={{ color: "var(--n-muted)" }}>security@nodaldex.fyi</a> · <a href="/overview.pdf" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>overview (PDF)</a> · <a href="/rpcs" style={{ color: "var(--n-muted)" }}>public RPC list</a> · built by <a href="https://studio.reefdex.fyi" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>Undercurrent Works</a> · © 2026–2027</p>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--n-dim2)" }}>Built for BlockDAG · chain 1404 · <a href="https://studio.reefdex.fyi/security-review/" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>security review</a> · security reports: <a href="mailto:security@nodaldex.fyi" style={{ color: "var(--n-muted)" }}>security@nodaldex.fyi</a> · <a href="/overview.pdf" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>overview (PDF)</a> · <a href="/developers" style={{ color: "var(--n-muted)" }}>developers</a> · <a href="/add-your-dex" style={{ color: "var(--n-muted)" }}>add your DEX</a> · <a href="/rpcs" style={{ color: "var(--n-muted)" }}>public RPC list</a> · built by <a href="https://studio.reefdex.fyi" target="_blank" rel="noopener" style={{ color: "var(--n-muted)" }}>Undercurrent Works</a> · © 2026–2027</p>
       </Section>
     </div>
   );

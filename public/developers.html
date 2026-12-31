@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script>(function(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+<link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+<title>Put Nodal on your site | Nodal</title>
+<link rel="canonical" href="https://nodaldex.fyi/developers" />
+<meta name="description" content="A free swap box, swap links and a price feed for BlockDAG chain 1404. Every DEX on Nodal is compared, with no key and no sign-up." />
+<meta property="og:title" content="Put Nodal on your site" />
+<meta property="og:description" content="A free swap box, swap links and a price feed for BlockDAG chain 1404. Every DEX on Nodal is compared, with no key and no sign-up." />
+<meta property="og:url" content="https://nodaldex.fyi/developers" />
+<meta property="og:image" content="https://nodaldex.fyi/og-image.png?v=3" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pages.css?v=1">
+</head>
+<body>
+<header class="top"><div class="tw"><a class="wm" href="/" aria-label="Nodal home">n<svg viewBox="0 0 57 57" aria-hidden="true"><circle cx="28.5" cy="28.5" r="22.25"/><circle cx="28.5" cy="28.5" r="8.5"/></svg>dal</a>
+  <nav class="tabs" aria-label="Sections"><a href="/#home">Home</a><a href="/#swap">Swap</a><a href="/#markets">Markets</a><a href="/#sources">Sources</a><a href="/#about">About</a></nav>
+  <span class="sp"></span><button id="theme" type="button" aria-label="Switch theme"></button><a class="open" href="/#swap">Open Nodal</a></div></header>
+<main>
+<div class="kicker">For developers</div>
+  <h1>Put Nodal on your site</h1>
+  <p class="lead">Give your visitors the best swap price on chain 1404. Nodal asks every DEX it knows and shows the one that pays the most. It's free, with no key and no sign-up.</p>
+  <nav class="jump" aria-label="On this page"><a href="#box">Swap box</a><a href="#links">Swap links</a><a href="#feed">Price feed</a><a href="#contract">Your own app</a><a href="/add-your-dex">Add your DEX</a></nav>
+
+  <h2 id="box">Swap box</h2>
+  <p>Paste one line and you have this on your page. It shows the live price, and its button opens Nodal with the trade filled in.</p>
+  <div class="demo">
+    <iframe id="demo" title="Nodal swap box" src="/embed/swap/"></iframe>
+    <div class="panel">
+      <label>People pay with<select id="d-from"><option value="BDAG">BDAG</option></select></label>
+      <label>People receive<select id="d-to"><option value="0xb7a1e198767bf0fd4c1c3805b9757369e1c3f416">REEF</option></select></label>
+      <label>Colours<select id="d-theme"><option value="">Follow the visitor's device</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
+      <pre id="code" tabindex="0"></pre>
+      <button class="copy" type="button" data-copy="code">Copy the line</button>
+    </div>
+  </div>
+  <p><b>Why the button opens Nodal.</b> A box inside another site can be covered or dressed up to trick people, so this one never asks for a wallet or a signature. People check the token and the amount on Nodal, and sign there.</p>
+
+  <h2 id="links">Swap links</h2>
+  <p>A link can open a trade that's already filled in. In a wallet app, open it in your built-in browser: people swap there with the wallet they already have.</p>
+  <pre tabindex="0">https://nodaldex.fyi/?from=BDAG&amp;to=&lt;token address&gt;&amp;amount=1000</pre>
+
+  <h2 id="feed">Price feed</h2>
+  <p>The same prices as JSON. Any site can read it from the browser.</p>
+  <div class="t"><table>
+    <tr><th>Address</th><th>What you get</th></tr>
+    <tr><td><code>/api/v1/quote</code></td><td>The best price for a swap, and what each DEX pays. Needs <code>from</code>, <code>to</code> and <code>amount</code>; <code>slippage</code> is optional (0.5 means 0.5%).</td></tr>
+    <tr><td><code>/api/v1/tokens</code></td><td>Every token with a pool on a DEX that Nodal uses.</td></tr>
+    <tr><td><code>/api/v1/dexes</code></td><td>The DEXes that are switched on now.</td></tr>
+  </table></div>
+  <pre class="long" tabindex="0">curl "https://nodaldex.fyi/api/v1/quote?from=BDAG&amp;to=0xb7a1e198767bf0fd4c1c3805b9757369e1c3f416&amp;amount=1000"
+
+{
+  "from": { "address": null, "symbol": "BDAG", "decimals": 18, … },
+  "to": { "address": "0xb7a1…f416", "symbol": "REEF", "decimals": 18, … },
+  "amountIn": "1000",
+  "best": {
+    "dex": "Reef",
+    "sourceId": "0x7265656600…",
+    "path": ["0x62ba…1fba", "0xb7a1…f416"],
+    "amountOut": "6.213380089559465817", "amountOutWei": "6213380089559465817",
+    "priceImpactPct": 0,
+    "slippagePct": 0.5,
+    "minReceived": "6.182313189111668488", "minReceivedWei": "6182313189111668488"
+  },
+  "routes": [ { "dex": "Reef", "lessThanBestPct": 0, … } ],
+  "withinBetaLimit": true,
+  "swapUrl": "https://nodaldex.fyi/?from=BDAG&amp;to=0xb7a1…&amp;amount=1000",
+  …
+}</pre>
+  <ul class="plain">
+    <li><b>Use addresses, not names.</b> Anyone can copy a token's name, so the feed only takes a contract address, or <code>BDAG</code>.</li>
+    <li><b>Amounts are text</b>, so no digits are lost. The ones ending in <code>Wei</code> are whole units for contracts.</li>
+    <li><b><code>routes</code> has one entry for each DEX that can fill the trade</b>, best first.</li>
+    <li><b>A price lasts 10 seconds.</b> Asking for the same one more often gives you the same answer.</li>
+    <li><b>"No route" and "couldn't check" are different.</b> If there's no pool, <code>best</code> is <code>null</code>. If the chain can't be read, you get a 503: try again, and don't show it as "no pool".</li>
+    <li><b>It doesn't check the token.</b> Before you list one, look at its <a href="https://reefdex.fyi/token/" target="_blank" rel="noopener">safety report on Reef</a>.</li>
+  </ul>
+
+  <h2 id="contract">Swap inside your own app</h2>
+  <p>A wallet can also send the swap itself, using what the feed returns. Nodal's router is <code>0xA94718d1C312DC741f2D6eEb27eC037615439662</code> on chain 1404. Keep that address in your app, and don't take it from a reply.</p>
+  <pre tabindex="0">swapExactBDAGForTokens(bytes32 sourceId, uint256 minReceived, address[] path, uint256 deadline) payable
+swapExactTokensForBDAG(bytes32 sourceId, uint256 amountIn, uint256 minReceived, address[] path, uint256 deadline)
+swapExactTokensForTokens(bytes32 sourceId, uint256 amountIn, uint256 minReceived, address[] path, uint256 deadline)</pre>
+  <ul class="plain">
+    <li>Pass <code>best.sourceId</code>, <code>best.path</code> and <code>best.minReceivedWei</code> straight from the quote. If the swap would pay less than the minimum, it's cancelled.</li>
+    <li>When someone sells a token, approve the router for exactly that amount first, never an unlimited one.</li>
+    <li>Ask for a new quote just before signing, and stop if <code>paused</code> is true or <code>withinBetaLimit</code> is false.</li>
+    <li>Tokens that charge a fee on transfers aren't supported.</li>
+  </ul>
+  <p class="warn"><b>Nodal is a beta and hasn't been independently audited.</b> Please say so where your users will see it, and test with small amounts. The code and tests are <a href="https://github.com/undercurrent-works/nodal" target="_blank" rel="noopener">on GitHub</a>.</p>
+
+  <h2>Also free</h2>
+  <ul class="plain">
+    <li><a href="/rpcs">Public RPC list</a>: working chain 1404 nodes, checked live.</li>
+    <li><a href="https://reefdex.fyi/developers/" target="_blank" rel="noopener">Reef's feed and pool card</a>: pools, 24-hour volume and locked liquidity.</li>
+    <li><a href="https://reefdex.fyi/mcp/" target="_blank" rel="noopener">Reef MCP</a>: the same data for AI assistants.</li>
+  </ul>
+  <p>Questions, or a feature you need? <a href="mailto:hello@nodaldex.fyi?subject=Nodal%20for%20developers">hello@nodaldex.fyi</a></p>
+</main>
+<footer>Built for BlockDAG · chain 1404 · <a href="/">Nodal</a> · <a href="/developers">developers</a> · <a href="/add-your-dex">add your DEX</a> · <a href="/rpcs">public RPC list</a> · <a href="https://studio.reefdex.fyi/security-review/" target="_blank" rel="noopener">security review</a> · built by <a href="https://studio.reefdex.fyi" target="_blank" rel="noopener">Undercurrent Works</a> · &copy; 2026&ndash;2027</footer>
+<script src="/pages.js?v=1"></script>
+<script>
+(function(){
+  var f=document.getElementById('d-from'),t=document.getElementById('d-to'),c=document.getElementById('d-theme'),code=document.getElementById('code'),demo=document.getElementById('demo');
+  function draw(e){
+    if(f.value===t.value){var o=e&&e.target===f?t:f;o.value=f.value==='BDAG'?t.options[1]?t.options[1].value:t.value:'BDAG';}
+    var q=new URLSearchParams({from:f.value,to:t.value});if(c.value)q.set('theme',c.value);
+    var want='/embed/swap/?'+q;
+    if(e)demo.src=want;
+    code.textContent='<iframe src="https://nodaldex.fyi'+want.replace(/&/g,'&amp;')+'" width="420" height="410" style="border:0;border-radius:16px;max-width:100%" loading="lazy" title="Swap on Nodal"></iframe>';
+  }
+  [f,t,c].forEach(function(s){s.addEventListener('change',draw)});draw();
+  fetch('/api/v1/tokens').then(function(r){return r.ok?r.json():null}).then(function(j){
+    if(!j||!Array.isArray(j.tokens)||j.tokens.length<2)return;
+    [f,t].forEach(function(s){var v=s.value;s.replaceChildren.apply(s,j.tokens.map(function(k){var a=k.address,twice=j.tokens.filter(function(x){return x.symbol.toLowerCase()===k.symbol.toLowerCase()}).length>1;return new Option(k.symbol+(twice?' '+a.slice(0,6)+'…'+a.slice(-4):''),a||'BDAG')}));if(![].some.call(s.options,function(o){return o.value===v}))s.add(new Option(v,v));s.value=v;});
+  }).catch(function(){});
+})();
+</script>
+</body>
+</html>
