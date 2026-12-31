@@ -600,6 +600,7 @@ const MENU = [
     { href: "/overview.pdf", label: "Overview (PDF)", ext: true },
     { href: "https://studio.reefdex.fyi/security-review/", label: "Security review", ext: true },
     { href: "https://github.com/undercurrent-works/nodal/tree/main/security", label: "Slither & fuzz test reports", ext: true },
+    { href: "#install", label: "Nodal on your phone" },
     { href: "/developers", label: "Developers & swap box" },
     { href: "/add-your-dex", label: "Add your DEX" },
     { href: "/rpcs", label: "Public RPC list" },
