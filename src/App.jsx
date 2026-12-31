@@ -590,30 +590,32 @@ function HomeView() {
 
 /* ---------------- App header, logo menu and phone bottom nav ---------------- */
 
-const MENU = [
-  { title: "Learn", links: [
+const MENU = [ // columns, each with one or two groups
+  [{ title: "Learn", links: [
     { href: "#how", label: "How routing works" },
     { href: "#risks", label: "Beta notes & risks" },
     { href: "#faq", label: "FAQ" },
-  ] },
-  { title: "Resources", links: [
+    { href: "#install", label: "Nodal on your phone" },
+    { href: "https://reefdex.fyi/roadmap/#nodal", label: "Roadmap", ext: true },
+    { href: "https://reefdex.fyi/scoreboard/", label: "1404 scoreboard", ext: true },
     { href: "/overview.pdf", label: "Overview (PDF)", ext: true },
+  ] }],
+  [{ title: "Safety", links: [
     { href: "https://studio.reefdex.fyi/security-review/", label: "Security review", ext: true },
     { href: "https://github.com/undercurrent-works/nodal/tree/main/security", label: "Slither & fuzz test reports", ext: true },
-    { href: "#install", label: "Nodal on your phone" },
+    { href: "https://reefdex.fyi/reefguard/", label: "ReefGuard bug bounties", ext: true },
+    { href: "mailto:security@nodaldex.fyi", label: "Report a security issue" },
+  ] }],
+  [{ title: "For builders", links: [
     { href: "/developers", label: "Developers & swap box" },
     { href: "/add-your-dex", label: "Add your DEX" },
     { href: "/rpcs", label: "Public RPC list" },
-    { href: "mailto:security@nodaldex.fyi", label: "Report a security issue" },
-    { href: "https://reefdex.fyi/reefguard/", label: "ReefGuard: bug bounties in SHARK", ext: true },
-    { href: "https://reefdex.fyi/roadmap/#nodal", label: "Roadmap", ext: true },
-    { href: "https://reefdex.fyi/scoreboard/", label: "1404 scoreboard", ext: true },
   ] },
   { title: "Also on BlockDAG", links: [
     { href: "https://reefdex.fyi", label: "Reef DEX", ext: true },
     { href: "https://handshakeotc.fyi", label: "Handshake OTC", ext: true },
     { href: "https://cookedmeme.fyi", label: "The Kitchen", ext: true },
-  ] },
+  ] }],
 ];
 const SOCIALS = [
   { href: "https://x.com/undercurrent107", label: "X", d: "M4 4l16 16M20 4 4 20" },
@@ -645,16 +647,20 @@ function AppHeader({ view }) {
           </button>
           {menu && (
             <div className="n-menu" role="menu">
-              {MENU.map((g) => (
-                <div className="n-mgrp" key={g.title}>
-                  <b>{g.title}</b>
-                  {g.links.map((l) => (
-                    <a key={l.label} href={l.href} role="menuitem" onClick={() => setMenu(false)} {...(l.ext ? { target: "_blank", rel: "noopener" } : {})}>{l.label}</a>
+              {MENU.map((col) => (
+                <div className="n-mcol" key={col[0].title}>
+                  {col.map((g) => (
+                    <div className="n-mgrp" key={g.title}>
+                      <b>{g.title}</b>
+                      {g.links.map((l) => (
+                        <a key={l.label} href={l.href} role="menuitem" onClick={() => setMenu(false)} {...(l.ext ? { target: "_blank", rel: "noopener" } : {})}>{l.label}</a>
+                      ))}
+                    </div>
                   ))}
                 </div>
               ))}
               {address && (
-                <div className="n-mgrp">
+                <div className="n-mgrp n-mwide">
                   <b>Wallet</b>
                   <button type="button" role="menuitem" onClick={() => { disconnect(); setMenu(false); }}>Disconnect {truncateAddress(address)}</button>
                 </div>
@@ -768,6 +774,13 @@ function GlobalStyle() {
       .n-mgrp a,.n-mgrp button{display:block;width:100%;text-align:left;background:none;border:0;font:500 14px/1.3 'Instrument Sans',sans-serif;color:var(--n-soft);text-decoration:none;padding:8px;border-radius:8px;cursor:pointer}
       .n-mgrp a:hover,.n-mgrp button:hover{background:var(--n-raised);color:var(--n-ink)}
       .n-msoc{display:flex;gap:8px;padding:10px 8px 4px}
+      /* wide and in columns on a computer, with the languages on one line (31 Dec 2026); two columns on a phone */
+      .n-menu{--menu-pad:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+      .n-menu .lang-pick,.n-menu .n-msoc,.n-menu .n-mwide{grid-column:1/-1}
+      @media (max-width:760px){.n-mcol{display:contents}}
+      .n-mgrp{border-bottom:0}.n-menu .lang-pick{border-bottom:1px solid color-mix(in srgb,var(--n-white-ov) 8%,transparent)}
+      .n-menu .n-msoc,.n-menu .n-mwide{border-top:1px solid color-mix(in srgb,var(--n-white-ov) 8%,transparent)}
+      @media (min-width:761px){.n-menu{width:min(700px,calc(100vw - 28px));padding:12px 14px;grid-template-columns:repeat(3,minmax(0,1fr))}}
       .n-msoc a{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--n-line-strong);color:var(--n-muted)}
       .n-msoc a:hover{color:var(--n-ink);border-color:var(--n-cyan)}
       .n-msoc svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
