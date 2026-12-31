@@ -4,3 +4,8 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Security-Policy: frame-ancestors 'self'
   X-Frame-Options: SAMEORIGIN
+
+# The swap box is made to sit inside other sites. It has no wallet connection and nothing to sign, so it can be framed.
+/embed/*
+  ! Content-Security-Policy
+  ! X-Frame-Options

@@ -38,6 +38,9 @@ the built-in list in `src/rpcRegistry.js`. Handshake and Reef use the same endpo
 | `testing/nodal-remix-frontend.html` | Standalone wallet-connected page for driving a deployed router during testing (open it in a browser; paste in the contract address) |
 | `src/`, `index.html`, `public/` | The marketing/app website (React + Vite), deployed to Cloudflare Pages |
 | `functions/api/rpcs.js`, `api/_rpcList.js` | The shared `/api/rpcs` list (Pages Function). `api/rpcs.js` + `vercel.json` are the old Vercel version: the domain moved to Cloudflare on 16 Dec 2026, so they can go once the Vercel project is deleted |
+| `src/feed.js`, `functions/api/v1/` | The free price feed (`/api/v1/quote`, `/tokens`, `/dexes`): the same questions the Swap page asks NodalRouter, without a wallet or any library. Read-only |
+| `embed/swap/`, `src/box.js` | The swap box other sites can add in an iframe. It has no wallet connection: it shows the price and opens Nodal to sign. Only `/embed/*` can be framed (`public/_headers`) |
+| `public/developers.html`, `public/add-your-dex.html` | How to use the box, the links and the feed, and how a DEX gets added |
 | `adapters/reef/` | `NodalReefAdapter.sol` lets Nodal route through Reef (Reef renames the V2 BDAG swap functions), plus its tests and `REEF-ACTIVATION-GUIDE.md` |
 | `adapters/dagx/` | `NodalDagxAdapter.sol`, the same for DAGX |
 | `deploy/` | The one-transaction deployment, its dry run and the steps |
@@ -119,7 +122,7 @@ Common `MS_SIG` / `MS_ARGS` values:
 | Emergency stop | `pause()` | none |
 | Resume | `unpause()` | none |
 | Switch a source off/on | `setSourceActive(bytes32,bool)` | `0x7265656600000000000000000000000000000000000000000000000000000000,false` |
-| Add a new DEX | `registerSource(bytes32,address,string)` | `<id>,<router or adapter>,<Name>` |
+| Add a new DEX (also add it to `src/dexes.js`) | `registerSource(bytes32,address,string)` | `<id>,<router or adapter>,<Name>` |
 | Mark a wrapped-BDAG token (counts towards the BDAG cap) | `setWrappedNative(address,bool)` | `<token>,true` |
 | Change a trade cap | `setMaxAmountIn(address,uint256)` | `<token, or 0x000…000 for BDAG>,<amount in wei>` |
 | Change the fee (max 100 = 1%) | `setFeeBps(uint16)` | `15` |

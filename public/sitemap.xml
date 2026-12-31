@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://nodaldex.fyi/</loc></url>
+  <url><loc>https://nodaldex.fyi/developers</loc></url>
+  <url><loc>https://nodaldex.fyi/add-your-dex</loc></url>
   <url><loc>https://nodaldex.fyi/rpcs</loc></url>
 </urlset>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script>(function(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+<link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+<title>Add your DEX to Nodal | Nodal</title>
+<link rel="canonical" href="https://nodaldex.fyi/add-your-dex" />
+<meta name="description" content="Run a DEX on BlockDAG chain 1404? See what Nodal needs, what we check and how a DEX gets added. No one can pay for a place." />
+<meta property="og:title" content="Add your DEX to Nodal" />
+<meta property="og:description" content="Run a DEX on BlockDAG chain 1404? See what Nodal needs, what we check and how a DEX gets added. No one can pay for a place." />
+<meta property="og:url" content="https://nodaldex.fyi/add-your-dex" />
+<meta property="og:image" content="https://nodaldex.fyi/og-image.png?v=3" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pages.css?v=1">
+</head>
+<body>
+<header class="top"><div class="tw"><a class="wm" href="/" aria-label="Nodal home">n<svg viewBox="0 0 57 57" aria-hidden="true"><circle cx="28.5" cy="28.5" r="22.25"/><circle cx="28.5" cy="28.5" r="8.5"/></svg>dal</a>
+  <nav class="tabs" aria-label="Sections"><a href="/#home">Home</a><a href="/#swap">Swap</a><a href="/#markets">Markets</a><a href="/#sources">Sources</a><a href="/#about">About</a></nav>
+  <span class="sp"></span><button id="theme" type="button" aria-label="Switch theme"></button><a class="open" href="/#swap">Open Nodal</a></div></header>
+<main>
+<div class="kicker">For DEX teams</div>
+  <h1>Add your DEX to Nodal</h1>
+  <p class="lead">Nodal compares the DEXes on chain 1404 and sends each swap to the one that pays the most. Add yours, and your pools compete for every trade.</p>
+  <p><a class="cta" href="mailto:hello@reefdex.fyi?subject=Add%20our%20DEX%20to%20Nodal">Email us about your DEX</a></p>
+
+  <h2>How it works</h2>
+  <ul class="plain">
+    <li><b>The best price wins.</b> That's the only rule, and it's the same for Reef, which we build ourselves.</li>
+    <li><b>Nobody can buy a place</b> or a better position. Adding a DEX is free.</li>
+    <li><b>Your name is on every trade you win</b>, in the quote and in the list of recent trades.</li>
+    <li><b>You also appear everywhere Nodal does</b>: in the <a href="/developers">swap box and price feed</a> that other sites and wallets can add.</li>
+  </ul>
+
+  <h2>What fits today</h2>
+  <p>DEXes that work like Uniswap V2: pools of two tokens, and a router with <code>getAmountsOut</code>. If your BDAG functions have other names, that's fine: we write a small adapter, as we did for Reef and DAGX.</p>
+  <p>Concentrated liquidity (V3) and stablecoin pools don't fit the current router. Tell us if you're building one, so we can plan for it.</p>
+
+  <h2>What we need from you</h2>
+  <pre id="ask" tabindex="0">DEX name and website:
+Router address:
+Factory address:
+Wrapped BDAG address it uses:
+Verified source code (explorer or GitHub link):
+Trading fee, and who gets it:
+Can the contracts be changed or paused? By whom, and with how much notice?
+Audit or review, if there is one:
+Someone we can reach about a security problem:</pre>
+  <button class="copy" type="button" data-copy="ask">Copy the list</button>
+
+  <h2>What we check</h2>
+  <ul class="plain">
+    <li><b>The code on the chain is the code you published.</b></li>
+    <li><b>Who can change it.</b> Contracts that can be upgraded are allowed, but we say so next to your name. For example, DAGX's pools can be upgraded by its team after a two-day wait, and Nodal shows that.</li>
+    <li><b>Your pools pay what they quote</b>, buying and selling.</li>
+    <li><b>A problem stays contained.</b> A trade can only ever use the amount the trader put into it, and it's cancelled if it would pay less than their minimum.</li>
+  </ul>
+
+  <h2>What happens next</h2>
+  <ol class="steps">
+    <li><b>You send the details</b>We read the contracts and come back with any questions.</li>
+    <li><b>We write and test the adapter</b>It's published on GitHub, so you can check it too.</li>
+    <li><b>Two of three keys approve it</b>Nodal's settings belong to a multisig held on hardware wallets. The router itself doesn't change.</li>
+    <li><b>We make a small real trade</b>Then your DEX is live on Nodal, in the swap box and in the price feed.</li>
+  </ol>
+  <p>Still building? Send us your plans early. A few names and functions chosen now can save an adapter later.</p>
+
+  <h2>When a DEX is switched off</h2>
+  <p>We switch a DEX off if it's attacked, if it stops paying what it quotes, or if its rules change without notice. It can be switched back on once that's fixed. The other DEXes carry on as normal.</p>
+  <p class="warn"><b>Being on Nodal isn't an endorsement or an audit.</b> Nodal itself is a beta and hasn't been independently audited.</p>
+</main>
+<footer>Built for BlockDAG · chain 1404 · <a href="/">Nodal</a> · <a href="/developers">developers</a> · <a href="/add-your-dex">add your DEX</a> · <a href="/rpcs">public RPC list</a> · <a href="https://studio.reefdex.fyi/security-review/" target="_blank" rel="noopener">security review</a> · built by <a href="https://studio.reefdex.fyi" target="_blank" rel="noopener">Undercurrent Works</a> · &copy; 2026&ndash;2027</footer>
+<script src="/pages.js?v=1"></script>
+
+</body>
+</html>

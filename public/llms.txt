@@ -5,6 +5,8 @@
 Built by Undercurrent Works, alongside Reef DEX, Handshake and the Kitchen on chain 1404. Security reports: security@nodaldex.fyi
 
 - [Nodal](https://nodaldex.fyi/): swap, markets, liquidity sources, how routing works.
+- [Developers](https://nodaldex.fyi/developers): a free swap box for any site (iframe, shows the live price and opens Nodal to sign), swap links, and a price feed with no key: https://nodaldex.fyi/api/v1/quote?from=BDAG&to=<token address>&amount=1000, plus /api/v1/tokens and /api/v1/dexes. It takes contract addresses, never symbols, and it doesn't check the token.
+- [Add your DEX](https://nodaldex.fyi/add-your-dex): what a DEX on chain 1404 needs to be added, what is checked, and how. Free; nobody can buy a place.
 - [Public RPC list](https://nodaldex.fyi/rpcs): working public endpoints for chain 1404, checked live. The same list as JSON with open CORS: https://nodaldex.fyi/api/rpcs
 - [Overview (PDF)](https://nodaldex.fyi/overview.pdf)
 - Source and tests: https://github.com/undercurrent-works/nodal
