@@ -22,7 +22,7 @@ const fmt = (s) => { const n = Number(s); return n === 0 ? "0" : n.toLocaleStrin
 
 function fill() {
   for (const [id, sel] of [["from", from], ["to", to]]) {
-    const twice = (s) => tokens.filter((t) => t.symbol === s).length > 1;
+    const twice = (s) => tokens.filter((t) => low(t.symbol) === low(s)).length > 1;
     // Two tokens can share a name, so those also show their address.
     $(id).replaceChildren(...[...tokens, ...(known(sel) ? [] : [{ address: sel, symbol: short(sel) }])].map((t) => {
       const o = new Option(twice(t.symbol) ? `${t.symbol} ${short(t.address)}` : t.symbol, keyOf(t)); o.title = t.address ? `${t.name || t.symbol} · ${t.address}` : "BDAG"; return o;
@@ -41,7 +41,7 @@ function show(r) {
   if (!r.best) { $("out").textContent = "–"; info(["No DEX can fill this trade right now. Try a smaller amount or another token."]); return button("No route", false); }
   $("out").textContent = fmt(r.best.amountOut); $("out").title = `${r.best.amountOut} ${r.to.symbol}`;
   const parts = [["Best price: "], [r.best.dex, "b"], [r.best.path.length > 2 ? " (through BDAG). " : ". "]];
-  for (const x of r.routes.slice(1, 3)) parts.push([x.lessThanBestPct < 0.01 ? `${x.dex} pays about the same. ` : `${x.dex} pays ${x.lessThanBestPct.toFixed(x.lessThanBestPct < 1 ? 2 : 1)}% less. `]);
+  for (const x of r.routes.slice(1, 3)) parts.push([x.lessThanBestPct < 0.01 ? `${x.dex} pays about the same. ` : x.lessThanBestPct >= 99.5 ? `${x.dex} pays almost nothing. ` : `${x.dex} pays ${x.lessThanBestPct.toFixed(x.lessThanBestPct < 1 ? 2 : 1)}% less. `]);
   const i = r.best.priceImpactPct;
   if (i !== null && i >= 3) parts.push([`This size moves the price by ${i.toFixed(1)}%: a smaller amount gets a better rate. `, "w"]);
   if (r.paused) { info(["Nodal is paused right now, so no trades can be made.", "w"]); return button("Paused", false); }

@@ -65,13 +65,12 @@
     "dex": "Reef",
     "sourceId": "0x7265656600…",
     "path": ["0x62ba…1fba", "0xb7a1…f416"],
-    "amountOut": "4.53…",
+    "amountOut": "6.213380089559465817", "amountOutWei": "6213380089559465817",
     "priceImpactPct": 0,
     "slippagePct": 0.5,
-    "minReceived": "4.51…", "minReceivedWei": "451…",
-    …
+    "minReceived": "6.182313189111668488", "minReceivedWei": "6182313189111668488"
   },
-  "routes": [ { "dex": "Reef", … }, { "dex": "DAGX", "lessThanBestPct": 1.2, … } ],
+  "routes": [ { "dex": "Reef", "lessThanBestPct": 0, … } ],
   "withinBetaLimit": true,
   "swapUrl": "https://nodaldex.fyi/?from=BDAG&amp;to=0xb7a1…&amp;amount=1000",
   …
@@ -79,6 +78,7 @@
   <ul class="plain">
     <li><b>Use addresses, not names.</b> Anyone can copy a token's name, so the feed only takes a contract address, or <code>BDAG</code>.</li>
     <li><b>Amounts are text</b>, so no digits are lost. The ones ending in <code>Wei</code> are whole units for contracts.</li>
+    <li><b><code>routes</code> has one entry for each DEX that can fill the trade</b>, best first.</li>
     <li><b>A price lasts 10 seconds.</b> Asking for the same one more often gives you the same answer.</li>
     <li><b>"No route" and "couldn't check" are different.</b> If there's no pool, <code>best</code> is <code>null</code>. If the chain can't be read, you get a 503: try again, and don't show it as "no pool".</li>
     <li><b>It doesn't check the token.</b> Before you list one, look at its <a href="https://reefdex.fyi/token/" target="_blank" rel="noopener">safety report on Reef</a>.</li>
@@ -120,7 +120,7 @@ swapExactTokensForTokens(bytes32 sourceId, uint256 amountIn, uint256 minReceived
   [f,t,c].forEach(function(s){s.addEventListener('change',draw)});draw();
   fetch('/api/v1/tokens').then(function(r){return r.ok?r.json():null}).then(function(j){
     if(!j||!Array.isArray(j.tokens)||j.tokens.length<2)return;
-    [f,t].forEach(function(s){var v=s.value;s.replaceChildren.apply(s,j.tokens.map(function(k){var a=k.address,twice=j.tokens.filter(function(x){return x.symbol===k.symbol}).length>1;return new Option(k.symbol+(twice?' '+a.slice(0,6)+'…'+a.slice(-4):''),a||'BDAG')}));if(![].some.call(s.options,function(o){return o.value===v}))s.add(new Option(v,v));s.value=v;});
+    [f,t].forEach(function(s){var v=s.value;s.replaceChildren.apply(s,j.tokens.map(function(k){var a=k.address,twice=j.tokens.filter(function(x){return x.symbol.toLowerCase()===k.symbol.toLowerCase()}).length>1;return new Option(k.symbol+(twice?' '+a.slice(0,6)+'…'+a.slice(-4):''),a||'BDAG')}));if(![].some.call(s.options,function(o){return o.value===v}))s.add(new Option(v,v));s.value=v;});
   }).catch(function(){});
 })();
 </script>
