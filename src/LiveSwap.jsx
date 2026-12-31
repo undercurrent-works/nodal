@@ -1115,7 +1115,7 @@ function RouteDetails({ quote, quoting, fromToken, toToken, tokens, feeBps, capN
           </>
         ) : (
           <p style={{ ...note, marginTop: 0 }}>
-            {quoting ? "Asking every source for a quote…" : "Enter an amount and Nodal asks every registered source for a quote, then routes your trade through the one that pays you the most. Today that's " + dexes.map((d) => d.name).join(" and ") + ", plus any open Handshake offer for the pair."}
+            {quoting ? "Asking every source for a quote…" : "Enter an amount and Nodal asks every registered source for a quote, then routes your trade through the one that pays you the most. Today that's " + dexes.map((d) => d.name).join(" & ") + ", plus any open Handshake offer for the pair."}
           </p>
         )}
       </div>
