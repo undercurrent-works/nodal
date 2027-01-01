@@ -590,31 +590,31 @@ function HomeView() {
 
 /* ---------------- App header, logo menu and phone bottom nav ---------------- */
 
-const MENU = [ // columns, each with one or two groups
+const MENU = [ // columns, each with one or two groups. d: the small picture, say: what it is for (shown on a computer)
   [{ title: "Learn", links: [
-    { href: "#how", label: "How routing works" },
-    { href: "#risks", label: "Beta notes & risks" },
-    { href: "#faq", label: "FAQ" },
-    { href: "#install", label: "Nodal on your phone" },
-    { href: "https://reefdex.fyi/roadmap/#nodal", label: "Roadmap", ext: true },
-    { href: "https://reefdex.fyi/scoreboard/", label: "1404 scoreboard", ext: true },
-    { href: "/overview.pdf", label: "Overview (PDF)", ext: true },
+    { href: "#how", d: "M5 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM19 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7 7h7a3.5 3.5 0 0 1 0 7h-4a3.5 3.5 0 0 0 0 3h7", say: "How Nodal finds your price", label: "How routing works" },
+    { href: "#risks", d: "M12 3 2.5 20h19zM12 10v4M12 17h.01", say: "Read this before you trade", label: "Beta notes & risks" },
+    { href: "#faq", d: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM9.5 9.500a2.5 2.5 0 1 1 3.5 2.300c-.7.3-1 .8-1 1.700M12 17h.01", say: "Short answers for beginners", label: "FAQ" },
+    { href: "#install", d: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2", say: "Opens like an app", label: "Nodal on your phone" },
+    { href: "https://reefdex.fyi/roadmap/#nodal", d: "M5 21V4M5 4h12l-2 4 2 4H5", say: "What's done and what's next", label: "Roadmap", ext: true },
+    { href: "https://reefdex.fyi/scoreboard/", d: "M5 20v-7M12 20V5M19 20V10M3 20h18", say: "Real use of the chain, day by day", label: "1404 scoreboard", ext: true },
+    { href: "/overview.pdf", d: "M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4", say: "Nodal in a few pages", label: "Overview (PDF)", ext: true },
   ] }],
   [{ title: "Safety", links: [
-    { href: "https://studio.reefdex.fyi/security-review/", label: "Security review", ext: true },
-    { href: "https://github.com/undercurrent-works/nodal/tree/main/security", label: "Slither & fuzz test reports", ext: true },
-    { href: "https://reefdex.fyi/reefguard/", label: "ReefGuard bug bounties", ext: true },
-    { href: "mailto:security@nodaldex.fyi", label: "Report a security issue" },
+    { href: "https://studio.reefdex.fyi/security-review/", d: "M12 3l8 3v6c0 4.5-3 7.5-8 9-5-1.5-8-4.5-8-9V6zM9 12l2 2 4-4.5", say: "How the contracts were checked", label: "Security review", ext: true },
+    { href: "https://github.com/undercurrent-works/nodal/tree/main/security", d: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8", say: "The raw results of automatic tests", label: "Slither & fuzz test reports", ext: true },
+    { href: "https://reefdex.fyi/reefguard/", d: "M8 10a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM12 11v8M8 12H4M20 12h-4M8 16l-3 3M16 16l3 3M9 7 7 4M15 7l2-3", say: "Find a bug, earn SHARK", label: "ReefGuard bug bounties", ext: true },
+    { href: "mailto:security@nodaldex.fyi", d: "M3 6h18v12H3zM3 7l9 7 9-7", say: "Tell us privately, by email", label: "Report a security issue" },
   ] }],
   [{ title: "For builders", links: [
-    { href: "/developers", label: "Developers & swap box" },
-    { href: "/add-your-dex", label: "Add your DEX" },
-    { href: "/rpcs", label: "Public RPC list" },
+    { href: "/developers", d: "M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16", say: "Free API, and a swap box for your site", label: "Developers & swap box" },
+    { href: "/add-your-dex", d: "M4 4h16v16H4zM12 8v8M8 12h8", say: "Get your pools into Nodal's search", label: "Add your DEX" },
+    { href: "/rpcs", d: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01", say: "Which network nodes answer now", label: "Public RPC list" },
   ] },
   { title: "Also on BlockDAG", links: [
-    { href: "https://reefdex.fyi", label: "Reef DEX", ext: true },
-    { href: "https://handshakeotc.fyi", label: "Handshake OTC", ext: true },
-    { href: "https://cookedmeme.fyi", label: "The Kitchen", ext: true },
+    { href: "https://reefdex.fyi", d: "M2 18c4 0 5-10 11-10 4 0 6 3 5 6-1 2-4 1-3-1M2 21h20", say: "Swap, add liquidity, launch a token", label: "Reef DEX", ext: true },
+    { href: "https://handshakeotc.fyi", d: "M4 8h13l-3-3M20 16H7l3 3", say: "Trade with one person at a set price", label: "Handshake OTC", ext: true },
+    { href: "https://cookedmeme.fyi", d: "M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2 12h3M19 12h3M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2", say: "Launch and trade new tokens", label: "The Kitchen", ext: true },
   ] }],
 ];
 const SOCIALS = [
@@ -653,7 +653,7 @@ function AppHeader({ view }) {
                     <div className="n-mgrp" key={g.title}>
                       <b>{g.title}</b>
                       {g.links.map((l) => (
-                        <a key={l.label} href={l.href} role="menuitem" onClick={() => setMenu(false)} {...(l.ext ? { target: "_blank", rel: "noopener" } : {})}>{l.label}</a>
+                        <a key={l.label} href={l.href} role="menuitem" onClick={() => setMenu(false)} {...(l.ext ? { target: "_blank", rel: "noopener" } : {})} className="n-mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={l.d} /></svg><span>{l.label}</span><small>{l.say}</small></a>
                       ))}
                     </div>
                   ))}
@@ -780,7 +780,12 @@ function GlobalStyle() {
       @media (max-width:760px){.n-mcol{display:contents}}
       .n-mgrp{border-bottom:0}.n-menu .lang-pick{border-bottom:1px solid color-mix(in srgb,var(--n-white-ov) 8%,transparent)}
       .n-menu .n-msoc,.n-menu .n-mwide{border-top:1px solid color-mix(in srgb,var(--n-white-ov) 8%,transparent)}
-      @media (min-width:761px){.n-menu{width:min(700px,calc(100vw - 28px));padding:12px 14px;grid-template-columns:repeat(3,minmax(0,1fr))}}
+      @media (min-width:761px){.n-menu{width:min(860px,calc(100vw - 28px));padding:12px 14px;grid-template-columns:repeat(3,minmax(0,1fr))}}
+      /* a small picture and, on a computer, a few words for every link (1 Jan 2027) */
+      .n-mgrp a.n-mi{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:10px;color:var(--n-ink)}
+      .n-mi svg{width:18px;height:18px;fill:none;stroke:var(--n-cyan);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.n-mi small{display:none}
+      @media (min-width:960px){.n-mgrp a.n-mi{padding:7px 8px}.n-mi small{display:block;grid-column:2;font-size:12.5px;line-height:1.35;color:var(--n-muted)}}
+      @media (max-width:760px){.n-menu{max-height:calc(100vh - 136px);max-height:calc(100dvh - 136px)}}
       .n-msoc a{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--n-line-strong);color:var(--n-muted)}
       .n-msoc a:hover{color:var(--n-ink);border-color:var(--n-cyan)}
       .n-msoc svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
